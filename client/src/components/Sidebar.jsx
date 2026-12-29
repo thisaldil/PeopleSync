@@ -14,7 +14,7 @@ import {
   FaHandHoldingMedical,
 } from "react-icons/fa";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import logo from "../images/hrm withoutbackground.png";
+import logo from "../images/peoplesync-logo.png";
 import TeamLeaderSidebar from "../components/SidebarComponents/TeamLdrSidebar";
 import MidLvlManagersidebar from "../components/SidebarComponents/MidLvlManagersidebar";
 import TopLvlManagersidebar from "../components/SidebarComponents/TopLvlManagersidebar";
@@ -79,7 +79,7 @@ const Sidebar = () => {
           />
           {!isCollapsed && (
             <span className="mt-2 text-lg transition-all duration-300 font-serif text-center">
-              GLOBAL HRM
+              PeopleSync
             </span>
           )}
         </Link>

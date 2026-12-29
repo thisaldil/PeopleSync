@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import logo from "../../images/hrm withoutbackground.png";
+import logo from "../../images/peoplesync-logo.png";
 import axios from "axios";
 import { FaKey, FaEnvelope } from "react-icons/fa";
 import ForgotPasswordModal from "./ForgotPassword";
-import backgroundVideo from "../../videos/hrm intro.mp4";
+import backgroundVideo from "../../videos/peoplesync-intro.mp4";
 
 const Login = () => {
   const [email, setEmail] = useState("");

@@ -7,7 +7,7 @@ import { firebaseConfig } from "../../firebase";
 import { useNavigate } from "react-router-dom";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
-import logo from "../../images/hrm withoutbackground.png";
+import logo from "../../images/peoplesync-logo.png";
 import { Line, Bar } from "react-chartjs-2";
 
 const app = initializeApp(firebaseConfig);
@@ -144,7 +144,7 @@ const PerformanceManage = () => {
     const doc = new jsPDF("p", "pt", "a4");
     doc.addImage(logo, "PNG", 40, 40, 50, 50);
     doc.setFontSize(14);
-    doc.text("GLOBAL HRM", 100, 60);
+    doc.text("PeopleSync", 100, 60);
     doc.text(`Issue Date: ${new Date().toLocaleDateString("en-CA")}`, 400, 60);
     doc.setFontSize(18);
     doc.text("Performance Report", 40, 100);

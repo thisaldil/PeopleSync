@@ -5,7 +5,7 @@ import { Line } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
-import logo from '../../images/hrm withoutbackground.png';
+import logo from '../../images/peoplesync-logo.png';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
 
@@ -74,7 +74,7 @@ const ManageClaims = () => {
             const doc = new jsPDF('p', 'pt', 'a4');
             doc.addImage(logo, 'PNG', 40, 40, 50, 50);
             doc.setFontSize(14);
-            doc.text('GLOBAL HRM', 100, 60);
+            doc.text('PeopleSync', 100, 60);
             doc.text(`Issue Date: ${new Date().toLocaleDateString('en-CA')}`, 400, 60);
 
             doc.setFontSize(18);
