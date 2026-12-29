@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* header */
+.header {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: calc(100% - 64px);
+    height: 50px;
+    background-color: #fa7c10;
+    z-index: 1000;
+}
+
+/* sidebar */
+.sidebar {
+    transition: width 0.3s ease;
+}
+
+.content {
+    margin-top: 60px;
+    /* Adjust based on header height */
+    margin-left: 64px;
+    /* Adjust based on sidebar width */
+    transition: margin-left 0.3s ease;
+}
+
+.content-collapsed {
+    margin-left: 16px;
+    /* Adjust based on collapsed sidebar width */
+}
+
+/* .button{
+    width: auto;
+    background-color: white;
+    border: 1px solid #fa7c10;
+    color: #fa7c10;
+    padding: 10px;
+    border-radius: 20px;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+.button:hover{
+    background-color: #fa7c10;
+    color: white;
+}
+
+.button:active {
+    background-color: #fa7c10 !important; 
+    border: none;
+    outline: none;
+    color: white !important;
+} */
+
+/* swap forms */
+.form-transition-enter {
+    opacity: 0;
+    transform: translateX(100%);
+}
+
+.form-transition-enter-active {
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 500ms, transform 500ms;
+}
+
+.form-transition-exit {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.form-transition-exit-active {
+    opacity: 0;
+    transform: translateX(-100%);
+    transition: opacity 500ms, transform 500ms;
+}
+
+/* For Webkit browsers like Chrome, Safari */
+::-webkit-scrollbar {
+    width: 8px; /* Adjust the width of the scrollbar */
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.1); /* Light color for the scrollbar thumb */
+    border-radius: 10px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: transparent; /* Transparent track */
+  }
+  
