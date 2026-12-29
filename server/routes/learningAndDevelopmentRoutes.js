@@ -9,7 +9,7 @@ router.post("/addSkill/:empId", async (req, res) => {
 
     try {
         await pool.query(
-            "INSERT INTO skills (empId, skill, level) VALUES (?, ?, ?)",
+            "INSERT INTO skills (empId, skill, level) VALUES ($1, $2, $3)",
             [empId, skill, level]
         );
 
@@ -28,7 +28,7 @@ router.get("/getSkill/:empId", async (req, res) => {
         const [rows] = await pool.query(`
               SELECT * 
               FROM skills
-              WHERE empId = ? 
+              WHERE empId = $1
           `, [empId]);
         res.status(200).json(rows);
     } catch (error) {
@@ -43,7 +43,7 @@ router.put("/updateSkill/:id/:level", async (req, res) => {
 
     try {
         const [result] = await pool.query(
-            "UPDATE skills SET level = ? WHERE id = ?",
+            "UPDATE skills SET level = $1 WHERE id = $2",
             [level, id]
         );
 
@@ -71,7 +71,7 @@ router.post("/addCareerPlan/:empId", async (req, res) => {
         const stepsString = JSON.stringify(steps);
 
         await pool.query(
-            "INSERT INTO careerplans (empId, plan, steps) VALUES (?, ?, ?)",
+            "INSERT INTO careerplans (empId, plan, steps) VALUES ($1, $2, $3)",
             [empId, plan, stepsString]
         );
 
@@ -87,9 +87,9 @@ router.get("/getCareerPlan/:empId", async (req, res) => {
 
     try {
         const [rows] = await pool.query(
-            `SELECT w.designation, c.empId, c.plan, JSON_UNQUOTE(c.steps) AS steps 
+            `SELECT w.designation, c.empId, c.plan, c.steps::text AS steps
              FROM careerplans c JOIN workdetails w ON c.empId = w.empId
-             WHERE c.empId = ?`,
+             WHERE c.empId = $1`,
             [empId]
         );
 
@@ -111,27 +111,21 @@ router.post("/addFeedback/:mentorId/:empId", async (req, res) => {
     const { feedback, recommendation, steps } = req.body;
 
     try {
-        const [existingFeedback] = await pool.query(
-            "SELECT feedback, recommendation, steps FROM mentorfeedback WHERE mentorId = ? AND empId = ?",
-            [mentorId, empId]
-        );
-
-        const feedbackValue = feedback || existingFeedback[0].feedback;
-        const recommendationValue = recommendation || existingFeedback[0].recommendation;
-        const stepsValue = steps ? JSON.stringify(steps) : existingFeedback[0].steps;
-
         const query = `
             INSERT INTO mentorfeedback (mentorId, empId, feedback, recommendation, steps)
-            VALUES (?, ?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE
-                feedback = ?, recommendation = ?, steps = ?`;
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (mentorId, empId) DO UPDATE SET
+                feedback = COALESCE(NULLIF(EXCLUDED.feedback, ''), mentorfeedback.feedback),
+                recommendation = COALESCE(NULLIF(EXCLUDED.recommendation, ''), mentorfeedback.recommendation),
+                steps = COALESCE(EXCLUDED.steps, mentorfeedback.steps)`;
 
-        const params = [
-            mentorId, empId, feedbackValue, recommendationValue, stepsValue,
-            feedbackValue, recommendationValue, stepsValue
-        ];
-
-        await pool.query(query, params);
+        await pool.query(query, [
+            mentorId,
+            empId,
+            feedback || null,
+            recommendation || null,
+            steps ? JSON.stringify(steps) : null,
+        ]);
 
         res.status(201).json({ message: "Feedback added successfully" });
     } catch (error) {
@@ -149,7 +143,7 @@ router.get("/getEmpFeedback/:empId", async (req, res) => {
               SELECT m.empId, m.mentorId, p.Name AS mentor, m.feedback, m.recommendation, m.steps 
               FROM mentorfeedback m 
               JOIN personaldetails p ON m.mentorId = p.empId
-              WHERE m.empId = ? 
+              WHERE m.empId = $1
           `, [empId]);
         res.status(200).json(rows[0]);
     } catch (error) {
@@ -167,7 +161,7 @@ router.get("/getMentorFeedback/:mentorId", async (req, res) => {
             SELECT m.mentorId, m.empId, p.Name AS employee, m.feedback, m.recommendation, m.steps 
             FROM mentorfeedback m 
             JOIN personaldetails p ON m.empId = p.empId
-            WHERE m.mentorId = ? 
+            WHERE m.mentorId = $1
         `, [mentorId]);
         res.status(200).json(rows[0]);
     } catch (error) {
@@ -182,9 +176,9 @@ router.get("/getRecommendation/:empId", async (req, res) => {
 
     try {
         const [rows] = await pool.query(
-            `SELECT w.designation, c.empId, c.plan, JSON_UNQUOTE(c.steps) AS steps 
+            `SELECT w.designation, c.empId, c.plan, c.steps::text AS steps
              FROM careerplans c JOIN workdetails w ON c.empId = w.empId
-             WHERE c.empId = ?`,
+             WHERE c.empId = $1`,
             [empId]
         );
 
@@ -209,9 +203,10 @@ router.put("/updateMetrics/:empId", async (req, res) => {
     try {
         await pool.query(
             "INSERT INTO performancemetrics (empId, targettime, completedtime, rate) " +
-            "VALUES (?, ?, ?, ?) " +
-            "ON DUPLICATE KEY UPDATE targettime = ?, completedtime = ?, rate = ?",
-            [empId, targettime, completedtime, rate, targettime, completedtime, rate]
+            "VALUES ($1, $2, $3, $4) " +
+            "ON CONFLICT (empId) DO UPDATE SET " +
+            "targettime = EXCLUDED.targettime, completedtime = EXCLUDED.completedtime, rate = EXCLUDED.rate",
+            [empId, targettime, completedtime, rate]
         );
 
         res.status(200).json({ message: "Performance metrics updated/added successfully" });
@@ -229,7 +224,7 @@ router.get("/getPerformanceMetrics/:empId", async (req, res) => {
         const [rows] = await pool.query(`
               SELECT * 
               FROM performancemetrics
-              WHERE empId = ? 
+              WHERE empId = $1
           `, [empId]);
         res.status(200).json(rows[0]);
     } catch (error) {

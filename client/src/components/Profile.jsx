@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import defaultAvatar from '../images/avatar.png';
 import AccountSecurity from '../pages/profileComponents/AccountSecurity';
 import PersonalDetails from '../pages/profileComponents/PersonalDetails';
 import WorkInformation from '../pages/profileComponents/WorkInformation';
@@ -10,7 +9,6 @@ import ProfilePicture from './subComponents/ProfilePicture';
 
 const Profile = () => {
     const [visibleSection, setVisibleSection] = useState('account');
-    const [avatar, setAvatar] = useState(defaultAvatar);
     const [isHovered, setIsHovered] = useState(false);
     const [workDetails, setWorkDetails] = useState({});
     const [personalDetails, setPersonalDetails] = useState({});
@@ -22,10 +20,6 @@ const Profile = () => {
             try {
                 const personalResponse = await axios.get(`http://localhost:4000/employees/getPersonalDetails/${empId}`);
                 setPersonalDetails(personalResponse.data);
-                if (personalResponse.data.profilepic) {
-                    setAvatar(`http://localhost:4000${personalResponse.data.profilepic}`);
-                }
-
                 const workResponse = await axios.get(`http://localhost:4000/employees/getWorkDetails/${empId}`);
                 setWorkDetails(workResponse.data);
             } catch (err) {
@@ -48,7 +42,7 @@ const Profile = () => {
                         'Content-Type': 'multipart/form-data',
                     },
                 });
-                setShouldFetchAvatar(true);
+                setShouldFetchAvatar((current) => !current);
             } catch (err) {
                 console.log('Error uploading profile image:', err);
             }
@@ -70,7 +64,7 @@ const Profile = () => {
                     >
                         <div className="w-40 h-40 rounded-full overflow-hidden border-4 border-orange-500 flex items-center justify-center">
                             <div className="w-full h-full items-center justify-center">
-                                <ProfilePicture />
+                                <ProfilePicture refreshKey={shouldFetchAvatar} />
                             </div>
                             {isHovered && (
                                 <label className="absolute inset-0 flex items-center justify-center cursor-pointer">

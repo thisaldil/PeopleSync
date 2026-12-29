@@ -7,13 +7,7 @@ import 'jspdf-autotable';
 import axios from "axios";
 import { Line } from "react-chartjs-2";
 import { useNavigate } from "react-router-dom";
-import { getDatabase, ref, update } from "firebase/database";
-import { initializeApp } from "firebase/app";
-import { firebaseConfig } from "../../firebase";
-
-// Initialize Firebase app
-const app = initializeApp(firebaseConfig);
-const database = getDatabase(app);
+import { createRoom } from "../../services/supabaseRooms";
 
 const Reporting = () => {
   const [teamData, setTeamData] = useState([]);
@@ -178,21 +172,7 @@ const Reporting = () => {
   const handleSave = async (item) => {
     setIsFetching(true);
     try {
-      const chatId = `${item.name}`;
-      const chatRef = ref(database, "chats/" + chatId);
-      const timestamp = Date.now();
-      const membersWithEmpId = [...new Set([empId, item.empId])];
-      await update(chatRef, {
-        members: membersWithEmpId,
-        timestamp: timestamp,
-      });
-
-      const newMember = {
-        members: membersWithEmpId,
-        chatId,
-      };
-
-      await axios.post(`http://localhost:4000/admin/addMember`, newMember);
+      await createRoom("chats", item.name, empId, [item.empId]);
       navigate('/communication');
     } catch (error) {
       console.error("Error adding members to chat:", error);

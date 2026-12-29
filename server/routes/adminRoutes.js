@@ -3,7 +3,7 @@ const router = express.Router();
 const pool = require("../database");
 const nodemailer = require("nodemailer");
 const { validationResult } = require("express-validator");
-const bcrypt = require("bcrypt");
+const supabase = require("../config/supabase");
 
 //send emails
 const transporter = nodemailer.createTransport({
@@ -52,7 +52,7 @@ router.post("/addSalary/:empId", async (req, res) => {
     // Insert the salary record into the database
     const [results] = await pool.query(
       `INSERT INTO salary (empId, date, total_days_worked, total_hours_worked, earnings, deductions)
-             VALUES (?, ?, ?, ?, ?, ?)`,
+             VALUES ($1, $2, $3, $4, $5, $6)`,
       [
         newSalary.empId,
         newSalary.date,
@@ -84,7 +84,7 @@ router.get("/getPayslip/:empId", async (req, res) => {
   try {
     // Query the database to get all salary records for the given empId
     const [salaryRecords] = await pool.query(
-      "SELECT * FROM salary WHERE empId = ? ORDER BY date DESC", // Fetch all salary records for empId, ordered by date
+      "SELECT * FROM salary WHERE empId = $1 ORDER BY date DESC", // Fetch all salary records for empId, ordered by date
       [empId]
     );
 
@@ -165,14 +165,14 @@ router.get("/getEarnings/:empId", async (req, res) => {
   try {
     const query = `
       SELECT 
-        JSON_EXTRACT(earnings, '$.basic') AS basic,
-        JSON_EXTRACT(earnings, '$.bonus') AS bonus,
-        JSON_EXTRACT(earnings, '$.overtime') AS overtime,
-        JSON_EXTRACT(earnings, '$.allowance') AS allowance
+        earnings ->> 'basic' AS basic,
+        earnings ->> 'bonus' AS bonus,
+        earnings ->> 'overtime' AS overtime,
+        earnings ->> 'allowance' AS allowance
       FROM 
         salary
       WHERE 
-        empId = ?
+        empId = $1
       ORDER BY date DESC
       LIMIT 1; -- Fetch the latest earnings
     `;
@@ -199,8 +199,11 @@ router.put("/updateEarnings/:empId", async (req, res) => {
   try {
     const query = `
       UPDATE salary
-      SET earnings = JSON_SET(earnings, '$.bonus', ?, '$.allowance', ?)
-      WHERE empId = ?;
+      SET earnings = jsonb_set(
+        jsonb_set(earnings, '{bonus}', COALESCE(to_jsonb($1::numeric), 'null'::jsonb), true),
+        '{allowance}', COALESCE(to_jsonb($2::numeric), 'null'::jsonb), true
+      )
+      WHERE empId = $3;
     `;
     await pool.query(query, [bonus, allowance, empId]);
 
@@ -219,8 +222,11 @@ router.put("/updateEarnings/:empId", async (req, res) => {
   try {
     const query = `
       UPDATE salary
-      SET earnings = JSON_SET(earnings, '$.bonus', ?, '$.allowance', ?)
-      WHERE empId = ?;
+      SET earnings = jsonb_set(
+        jsonb_set(earnings, '{bonus}', COALESCE(to_jsonb($1::numeric), 'null'::jsonb), true),
+        '{allowance}', COALESCE(to_jsonb($2::numeric), 'null'::jsonb), true
+      )
+      WHERE empId = $3;
     `;
     await pool.query(query, [bonus, allowance, empId]);
 
@@ -237,24 +243,13 @@ router.put("/updatedeductions/:empId", async (req, res) => {
   const { loan, leave } = req.body;
 
   try {
-    // Validate JSON structure of deductions column
-    const validateQuery = `
-      SELECT JSON_VALID(deductions) AS isValid
-      FROM salary
-      WHERE empId = ?;
-    `;
-    const [rows] = await pool.query(validateQuery, [empId]);
-    if (!rows[0]?.isValid) {
-      return res
-        .status(400)
-        .json({ error: "Deductions column is not valid JSON." });
-    }
-
-    // Update deductions
     const query = `
       UPDATE salary
-      SET deductions = JSON_SET(deductions, '$.loan', ?, '$.leave', ?)
-      WHERE empId = ?;
+      SET deductions = jsonb_set(
+        jsonb_set(deductions, '{loan}', COALESCE(to_jsonb($1::numeric), 'null'::jsonb), true),
+        '{leave}', COALESCE(to_jsonb($2::numeric), 'null'::jsonb), true
+      )
+      WHERE empId = $3;
     `;
     await pool.query(query, [loan, leave, empId]);
 
@@ -272,7 +267,7 @@ router.put("/updatedeductions/:empId", async (req, res) => {
 router.get("/getAllEmployee", async (req, res) => {
   try {
     const [rows] = await pool.query(
-      "SELECT p.name, l.empId, l.role, w.department, w.designation FROM logindetails l, workdetails w, personaldetails p WHERE l.empId = w.empId AND l.empId = p.empId"
+      'SELECT p.name, l.empId AS "empId", l.role, w.department, w.designation FROM logindetails l, workdetails w, personaldetails p WHERE l.empId = w.empId AND l.empId = p.empId'
     );
 
     if (rows.length > 0) {
@@ -295,11 +290,10 @@ router.post("/addMember", async (req, res) => {
   }
 
   try {
-    const chatMemberValues = members.map((empId) => [empId, chatId]);
-
     const [results] = await pool.query(
-      "INSERT INTO chatmembers (empId, chatId) VALUES ?",
-      [chatMemberValues]
+      `INSERT INTO chatmembers (empId, chatId)
+       SELECT * FROM unnest($1::text[], $2::uuid[])`,
+      [members, members.map(() => chatId)]
     );
 
     res.status(201).json({
@@ -318,7 +312,7 @@ router.get("/getMember/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM chatmembers WHERE empId = ? ORDER BY created_at DESC",
+      "SELECT * FROM chatmembers WHERE empId = $1 ORDER BY created_at DESC",
       [employeeId]
     );
 
@@ -341,17 +335,30 @@ router.get("/getAllMembers/:chatId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT p.name, c.empId, c.chatId FROM chatmembers c JOIN personaldetails p ON c.empId = p.empId WHERE c.chatId = ?",
+      'SELECT empId AS "empId" FROM chatmembers WHERE chatId = $1::uuid',
       [chatId]
     );
 
-    if (rows.length > 0) {
-      res.status(200).json(rows);
-    } else {
-      res
-        .status(404)
-        .json({ message: "No chat records found for this chat id" });
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "No chat records found for this chat id" });
     }
+
+    const { data: profiles, error } = await supabase
+      .from("personaldetails")
+      .select("empid, name")
+      .in("empid", rows.map((row) => row.empId));
+    if (error) throw error;
+
+    const namesByEmpId = new Map(
+      profiles.map((profile) => [profile.empid, profile.name])
+    );
+    res.status(200).json(
+      rows.map((row) => ({
+        ...row,
+        name: namesByEmpId.get(row.empId) || row.empId,
+        chatId,
+      }))
+    );
   } catch (error) {
     console.error("Error fetching chat members:", error);
     res.status(500).json({ error: "Error fetching chat members" });
@@ -364,7 +371,7 @@ router.delete("/deleteChat/:chatId", async (req, res) => {
 
   try {
     const [result] = await pool.query(
-      "DELETE FROM chatmembers WHERE chatId = ?",
+      "DELETE FROM chatmembers WHERE chatId = $1",
       [chatId]
     );
 
@@ -385,7 +392,7 @@ router.put("/markAsRead/:empId/:chatId", async (req, res) => {
 
   try {
     const [results] = await pool.query(
-      "UPDATE chatmembers SET `read` = 'read' WHERE empId = ? AND chatId = ?",
+      'UPDATE chatmembers SET "read" = \'read\' WHERE empId = $1 AND chatId = $2',
       [empId, chatId]
     );
 
@@ -415,7 +422,7 @@ router.post("/createTeam/:empId", async (req, res) => {
   }
 
   try {
-    await pool.query("INSERT INTO teams (empId, teamName) VALUES (?, ?)", [
+    await pool.query("INSERT INTO teams (empId, teamName) VALUES ($1, $2)", [
       creator,
       teamName,
     ]);
@@ -433,8 +440,11 @@ router.post("/createTeam/:empId", async (req, res) => {
     );
 
     const [results] = await pool.query(
-      "INSERT INTO teammembers (empId, name, teamName, role, department, creator) VALUES ?",
-      [teamMemberValues]
+      `INSERT INTO teammembers (empId, name, teamName, role, department, creator)
+       SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[])`,
+      Array.from({ length: 6 }, (_, index) =>
+        teamMemberValues.map((member) => member[index])
+      )
     );
 
     res.status(201).json({
@@ -442,7 +452,7 @@ router.post("/createTeam/:empId", async (req, res) => {
       insertedRows: results.affectedRows,
     });
   } catch (error) {
-    if (error.code === "ER_DUP_ENTRY") {
+    if (error.code === "23505") {
       res.status(409).json({
         error: "Team name already taken. Please choose a different name.",
       });
@@ -464,7 +474,7 @@ router.get("/getTeam/:empId/:filteredTeamName", async (req, res) => {
              FROM teams t 
              JOIN teammembers tm 
              ON t.empId = tm.creator AND t.teamName = tm.teamName
-             WHERE t.empId = ? AND t.teamName = ?
+             WHERE t.empId = $1 AND t.teamName = $2
              ORDER BY t.created_at DESC`,
       [employeeId, teamName]
     );
@@ -486,7 +496,7 @@ router.get("/getAllTeams/:empId", async (req, res) => {
   const employeeId = req.params.empId;
 
   try {
-    const [rows] = await pool.query("SELECT * FROM teams WHERE empId = ?", [
+    const [rows] = await pool.query("SELECT * FROM teams WHERE empId = $1", [
       employeeId,
     ]);
 
@@ -524,8 +534,11 @@ router.post("/updateTeam/:empId", async (req, res) => {
     );
 
     const [results] = await pool.query(
-      "INSERT INTO teammembers (empId, name, teamName, role, department, creator) VALUES ?",
-      [teamMemberValues]
+      `INSERT INTO teammembers (empId, name, teamName, role, department, creator)
+       SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[])`,
+      Array.from({ length: 6 }, (_, index) =>
+        teamMemberValues.map((member) => member[index])
+      )
     );
 
     res.status(201).json({
@@ -533,7 +546,7 @@ router.post("/updateTeam/:empId", async (req, res) => {
       insertedRows: results.affectedRows,
     });
   } catch (error) {
-    if (error.code === "ER_DUP_ENTRY") {
+    if (error.code === "23505") {
       res.status(409).json({
         error: "Team name already taken. Please choose a different name.",
       });
@@ -551,7 +564,7 @@ router.delete("/deleteTeamMember/:empId/:teamName", async (req, res) => {
 
   try {
     const [result] = await pool.query(
-      "DELETE FROM teammembers WHERE empId = ? and teamName = ?",
+      "DELETE FROM teammembers WHERE empId = $1 and teamName = $2",
       [empId, teamName]
     );
 
@@ -571,7 +584,7 @@ router.get("/getPlans/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM strategicplans WHERE empId = ?",
+      "SELECT * FROM strategicplans WHERE empId = $1",
       [employeeId]
     );
 
@@ -593,7 +606,7 @@ router.post("/addStrategicPlan/:empId", async (req, res) => {
 
   try {
     await pool.query(
-      "INSERT INTO strategicplans (empId, goal, description, deadline, progress) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO strategicplans (empId, goal, description, deadline, progress) VALUES ($1, $2, $3, $4, $5)",
       [empId, goal, description, deadline, progress]
     );
     res.status(201).json({ message: "Strategic plan added successfully" });
@@ -626,7 +639,7 @@ router.delete("/deletePlan/:id", async (req, res) => {
 
   try {
     const [result] = await pool.query(
-      "DELETE FROM strategicplans WHERE id = ?",
+      "DELETE FROM strategicplans WHERE id = $1",
       [planId]
     );
 
@@ -648,7 +661,7 @@ router.put("/updateProgress/:id", async (req, res) => {
 
   try {
     const [result] = await pool.query(
-      "UPDATE strategicplans SET progress = ? WHERE id = ?",
+      "UPDATE strategicplans SET progress = $1 WHERE id = $2",
       [progress, planId]
     );
 
@@ -674,11 +687,10 @@ router.post("/addMMember", async (req, res) => {
   }
 
   try {
-    const meetingMemberValues = members.map((empId) => [empId, meetingId]);
-
     const [results] = await pool.query(
-      "INSERT INTO meetingmembers (empId, meetingId) VALUES ?",
-      [meetingMemberValues]
+      `INSERT INTO meetingmembers (empId, meetingId)
+       SELECT * FROM unnest($1::text[], $2::uuid[])`,
+      [members, members.map(() => meetingId)]
     );
 
     res.status(201).json({
@@ -697,7 +709,7 @@ router.get("/getMember/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM meetingmembers WHERE empId = ? ORDER BY created_at DESC",
+      "SELECT * FROM meetingmembers WHERE empId = $1 ORDER BY created_at DESC",
       [empId]
     );
 
@@ -720,15 +732,30 @@ router.get("/getAllMMembers/:meetingId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT p.name, m.empId, m.meetingId FROM meetingmembers m JOIN personaldetails p ON m.empId = p.empId WHERE m.meetingId = ?",
+      'SELECT empId AS "empId" FROM meetingmembers WHERE meetingId = $1::uuid',
       [meetingId]
     );
 
-    if (rows.length > 0) {
-      res.status(200).json(rows);
-    } else {
-      res.status(404).json({ message: "No members found for this meeting ID" });
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "No members found for this meeting ID" });
     }
+
+    const { data: profiles, error } = await supabase
+      .from("personaldetails")
+      .select("empid, name")
+      .in("empid", rows.map((row) => row.empId));
+    if (error) throw error;
+
+    const namesByEmpId = new Map(
+      profiles.map((profile) => [profile.empid, profile.name])
+    );
+    res.status(200).json(
+      rows.map((row) => ({
+        ...row,
+        name: namesByEmpId.get(row.empId) || row.empId,
+        meetingId,
+      }))
+    );
   } catch (error) {
     console.error("Error fetching meeting members:", error);
     res.status(500).json({ error: "Error fetching meeting members" });
@@ -741,7 +768,7 @@ router.delete("/deleteMeeting/:meetingId", async (req, res) => {
 
   try {
     const [result] = await pool.query(
-      "DELETE FROM meetingmembers WHERE meetingId = ?",
+      "DELETE FROM meetingmembers WHERE meetingId = $1",
       [meetingId]
     );
 
@@ -764,7 +791,9 @@ router.get("/getAllocatedBudget/:department/:year/:month", async (req, res) => {
       `
             SELECT * 
             FROM budgets 
-            WHERE department = ? AND DATE_FORMAT(date, '%Y-%m') = ?`,
+            WHERE department = $1
+              AND date >= to_date($2, 'YYYY-MM')
+              AND date < to_date($2, 'YYYY-MM') + INTERVAL '1 month'`,
       [department, `${year}-${month}`]
     );
     res.status(200).json(rows[0]);
@@ -781,7 +810,7 @@ router.put("/markAsRead/:empId/:meetingId", async (req, res) => {
 
   try {
     const [results] = await pool.query(
-      "UPDATE meetingmembers SET readStatus = 'read' WHERE empId = ? AND meetingId = ?",
+      "UPDATE meetingmembers SET readStatus = 'read' WHERE empId = $1 AND meetingId = $2",
       [empId, meetingId]
     );
 
@@ -808,13 +837,15 @@ router.get("/getSpentBudget/:department/:year/:month", async (req, res) => {
   try {
     const [totals] = await pool.query(
       `SELECT 
-                SUM(\`operational costs\`) AS "OperationalCosts",
+                SUM("Operational Costs") AS "OperationalCosts",
                 SUM(marketing) AS Marketing,
-                SUM(\`research & development\`) AS "ResearchDevelopment",
+                SUM("Research & Development") AS "ResearchDevelopment",
                 SUM(miscellaneous) AS Miscellaneous,
-                SUM(\`operational costs\` + marketing + \`research & development\` + miscellaneous) AS Total
+                SUM("Operational Costs" + marketing + "Research & Development" + miscellaneous) AS Total
             FROM expenses_data
-            WHERE department = ? AND DATE_FORMAT(date, '%Y-%m') = ?`,
+            WHERE "Department" = $1
+              AND "Date" >= to_date($2, 'YYYY-MM')
+              AND "Date" < to_date($2, 'YYYY-MM') + INTERVAL '1 month'`,
       [department, `${year}-${month}`]
     );
     res.status(200).json(totals[0]);
@@ -831,25 +862,16 @@ router.post("/validatePassword/:empId", async (req, res) => {
   if (!password || password.length < 8) {
     return res.status(400).json({ message: "Invalid password format." });
   }
+  if (currentUserId !== req.user.empId) {
+    return res.status(403).json({ message: "You can only verify your own password." });
+  }
 
   try {
-    if (!currentUserId) {
-      return res.status(401).json({ message: "Unauthorized access." });
-    }
-
-    const [rows] = await pool.query(
-      `SELECT password FROM logindetails WHERE empId = ?`,
-      [currentUserId]
-    );
-
-    if (!rows || rows.length === 0) {
-      return res.status(404).json({ message: "User not found." });
-    }
-
-    const currentUser = rows[0];
-    const match = await bcrypt.compare(password, currentUser.password);
-
-    if (!match) {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: req.user.email,
+      password,
+    });
+    if (error) {
       return res.status(403).json({ message: "Invalid password." });
     }
 
@@ -899,9 +921,9 @@ router.post("/addPolicy", async (req, res) => {
   try {
     const query = `
       INSERT INTO company_policies 
-      (policy_title, policy_description, policy_type, department, policy_level, 
+      (title, description, policy_title, policy_description, policy_type, department, policy_level,
       effective_date, last_updated_date, created_by, approval_status, attachments, is_active)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES ($1, $2, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
     `;
 
     const currentDate = new Date().toISOString().split("T")[0]; // Get today's date for `last_updated_date`
@@ -940,20 +962,20 @@ router.get("/getPolicies", async (req, res) => {
     // Add filters if parameters are passed
     const filters = [];
     if (department) {
-      query += " AND department = ?";
       filters.push(department);
+      query += ` AND department = $${filters.length}`;
     }
     if (policy_type) {
-      query += " AND policy_type = ?";
       filters.push(policy_type);
+      query += ` AND policy_type = $${filters.length}`;
     }
     if (approval_status) {
-      query += " AND approval_status = ?";
       filters.push(approval_status);
+      query += ` AND approval_status = $${filters.length}`;
     }
     if (typeof is_active !== "undefined") {
-      query += " AND is_active = ?";
       filters.push(is_active);
+      query += ` AND is_active = $${filters.length}`;
     }
 
     const [policies] = await pool.query(query, filters);
@@ -975,7 +997,7 @@ router.get("/getPolicy/:policyId", async (req, res) => {
 
   try {
     const [policy] = await pool.query(
-      "SELECT * FROM company_policies WHERE policy_id = ?",
+      "SELECT * FROM company_policies WHERE policy_id = $1",
       [policyId]
     );
 
@@ -1010,10 +1032,10 @@ router.put("/updatePolicy/:policyId", async (req, res) => {
 
     const query = `
       UPDATE company_policies
-      SET policy_title = ?, policy_description = ?, policy_type = ?, department = ?, 
-          policy_level = ?, effective_date = ?, last_updated_date = ?, approval_status = ?, 
-          attachments = ?, is_active = ?
-      WHERE policy_id = ?
+      SET title = $1, description = $2, policy_title = $1, policy_description = $2,
+          policy_type = $3, department = $4, policy_level = $5, effective_date = $6,
+          last_updated_date = $7, approval_status = $8, attachments = $9, is_active = $10
+      WHERE policy_id = $11
     `;
 
     await pool.query(query, [
@@ -1042,7 +1064,7 @@ router.delete("/deletePolicy/:policyId", async (req, res) => {
   const policyId = req.params.policyId;
 
   try {
-    const query = "DELETE FROM company_policies WHERE policy_id = ?";
+    const query = "DELETE FROM company_policies WHERE policy_id = $1";
     await pool.query(query, [policyId]);
 
     res.status(200).json({ message: "Policy deleted successfully" });
@@ -1061,22 +1083,22 @@ router.put("/updatePerformanceOrTask/:id", async (req, res) => {
     const values = [];
 
     if (performance !== undefined) {
-      fields.push("performance = ?");
       values.push(performance);
+      fields.push(`performance = $${values.length}`);
     }
     if (taskcompleted !== undefined) {
-      fields.push("taskcompleted = ?");
       values.push(taskcompleted);
+      fields.push(`taskcompleted = $${values.length}`);
     }
 
     if (fields.length === 0) {
       return res.status(400).json("No fields to update");
     }
 
-    const query = `UPDATE teammembers SET ${fields.join(", ")} WHERE id = ?`;
     values.push(id);
+    const query = `UPDATE teammembers SET ${fields.join(", ")} WHERE id = $${values.length}`;
 
-    const result = await pool.query(query, values);
+    const [result] = await pool.query(query, values);
 
     if (result.affectedRows === 0) {
       return res.status(404).json("Employee not found");
@@ -1095,7 +1117,7 @@ router.get("/getTeamAndPerformance/:teamName/:empId", async (req, res) => {
     const [memberPerformance] = await pool.query(
       `SELECT performance, taskcompleted
       FROM teammembers
-      WHERE teamName = ? AND empId = ?`,
+      WHERE teamName = $1 AND empId = $2`,
       [teamName, empId]
     );
 
@@ -1124,10 +1146,10 @@ router.put("/updatePerformance/:teamName/:empId", async (req, res) => {
     await pool.query(
       `
             UPDATE teammembers
-            SET performance = ?
-            WHERE teamName = ? AND empId = ?
+            SET performance = $1
+            WHERE teamName = $2 AND empId = $3
         `,
-      [performance, taskcompleted, teamName, empId]
+      [performance, teamName, empId]
     );
 
     res.status(200).json({ message: "Updated successfully" });
@@ -1146,8 +1168,8 @@ router.put("/updateTaskcompleted/:teamName/:empId", async (req, res) => {
     await pool.query(
       `
             UPDATE teammembers
-            SET taskcompleted = ?
-            WHERE teamName = ? AND empId = ?
+            SET taskcompleted = $1
+            WHERE teamName = $2 AND empId = $3
         `,
       [taskcompleted, teamName, empId]
     );
@@ -1167,11 +1189,11 @@ router.get("/getTeamAndPerformance", async (req, res) => {
                 t.teamName, 
                 t.creator AS creatorEmpId,
                 p.NAME AS creatorName, 
-                FORMAT(AVG(t.performance), 2) AS avgPerformance,
+                ROUND(AVG(t.performance)::numeric, 2) AS "avgPerformance",
                 t.created_at
             FROM teammembers t
             JOIN personaldetails p ON p.empId = t.creator
-            GROUP BY t.teamName, p.NAME`
+            GROUP BY t.teamName, t.creator, t.created_at, p.NAME`
     );
 
     res.status(200).json(teamsWithPerformance);
@@ -1187,7 +1209,7 @@ router.post("/addNewResource", async (req, res) => {
 
   try {
     await pool.query(
-      "INSERT INTO resource (resource, type, quantity) VALUES (?, ?, ?)",
+      "INSERT INTO resource (resource, type, quantity) VALUES ($1, $2, $3)",
       [resource, type, quantity]
     );
     res.status(201).json({ message: "resource added successfully" });
@@ -1217,8 +1239,8 @@ router.put("/updateResource/:id/:quantity", async (req, res) => {
     await pool.query(
       `
             UPDATE resource
-            SET quantity = ? 
-            WHERE id = ?
+            SET quantity = $1
+            WHERE id = $2
         `,
       [quantity, id]
     );
@@ -1236,12 +1258,12 @@ router.post("/allocateResource/:empId", async (req, res) => {
 
   try {
     await pool.query(
-      "INSERT INTO allocatedresources (empId, resource, quantity, allocatedate, returneddate) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO allocatedresources (empId, resource, quantity, allocatedate, returneddate) VALUES ($1, $2, $3, $4, $5)",
       [empId, resource, quantity, allocatedate, returneddate]
     );
 
     const [currentQuantityResult] = await pool.query(
-      "select quantity from resource where id = ?",
+      "select quantity from resource where id = $1",
       [id]
     );
 
@@ -1256,8 +1278,8 @@ router.post("/allocateResource/:empId", async (req, res) => {
     await pool.query(
       `
             UPDATE resource
-            SET quantity = ? 
-            WHERE id = ?
+            SET quantity = $1
+            WHERE id = $2
         `,
       [newQuantity, id]
     );
@@ -1278,7 +1300,7 @@ router.get("/getAllocatedResources/:empId", async (req, res) => {
       `
             SELECT * 
             FROM allocatedresources
-            WHERE empId = ? 
+            WHERE empId = $1
         `,
       [empId]
     );
@@ -1295,7 +1317,7 @@ router.get("/getAllAllocatedResources", async (req, res) => {
     const [rows] = await pool.query(`
             SELECT a.id, a.empId, p.NAME, a.resource, a.quantity, a.allocatedate, a.returneddate, a.status
             FROM allocatedresources a JOIN personaldetails p ON a.empId = p.empId
-            WHERE a.status = "Not returned"
+            WHERE a.status = 'Not returned'
             ORDER By a.created_at DESC
         `);
     res.status(200).json(rows);
@@ -1314,7 +1336,7 @@ router.put(
 
     try {
       const [currentQuantityResult] = await pool.query(
-        "select quantity from resource where resource = ?",
+        "select quantity from resource where resource = $1",
         [resource]
       );
 
@@ -1325,8 +1347,8 @@ router.put(
       await pool.query(
         `
             UPDATE resource
-            SET quantity = ? 
-            WHERE resource = ?
+            SET quantity = $1
+            WHERE resource = $2
         `,
         [newQuantity, resource]
       );
@@ -1334,8 +1356,8 @@ router.put(
       await pool.query(
         `
             UPDATE allocatedresources
-            SET status = "Returned" 
-            WHERE resource = ? AND empId = ? AND id = ?
+            SET status = 'Returned'
+            WHERE resource = $1 AND empId = $2 AND id = $3
         `,
         [resource, empId, id]
       );
@@ -1360,8 +1382,8 @@ router.put("/saveAlert/:id/:resource/:empId", async (req, res) => {
   try {
     await pool.query(
       `UPDATE allocatedresources 
-      SET alert = ? 
-      WHERE resource = ? AND empId = ? AND id = ?`,
+      SET alert = $1
+      WHERE resource = $2 AND empId = $3 AND id = $4`,
       [alertResponse, resource, empId, id]
     );
 
@@ -1378,7 +1400,7 @@ router.post("/addNewTraining", async (req, res) => {
 
   try {
     await pool.query(
-      "INSERT INTO training (training, weight, duration) VALUES (?, ?, ?)",
+      "INSERT INTO training (training, weight, duration) VALUES ($1, $2, $3)",
       [training, weight, duration]
     );
     res.status(201).json({ message: "training added successfully" });
@@ -1408,7 +1430,7 @@ router.post("/allocateTraining/:empId", async (req, res) => {
 
   try {
     await pool.query(
-      "INSERT INTO allocatedtraining (empId, training, weight, allocatedate, finisheddate) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO allocatedtraining (empId, training, weight, allocatedate, finisheddate) VALUES ($1, $2, $3, $4, $5)",
       [empId, training, weight, allocatedate, finisheddate]
     );
 
@@ -1428,7 +1450,7 @@ router.get("/getAllocatedTraining/:empId", async (req, res) => {
       `
             SELECT * 
             FROM allocatedtraining
-            WHERE empId = ? 
+            WHERE empId = $1
         `,
       [empId]
     );
@@ -1462,12 +1484,12 @@ router.put("/updateStatus/:id/:training/:empId", async (req, res) => {
     const query = `
       UPDATE allocatedtraining
       SET 
-          status = "Completed", 
-          finisheddate = NOW()
+          status = 'Completed',
+          finisheddate = CURRENT_TIMESTAMP
       WHERE 
-          id = ? AND 
-          training = ? AND 
-          empId = ?
+          id = $1 AND
+          training = $2 AND
+          empId = $3
     `;
 
     const [result] = await pool.query(query, [id, training, empId]);
@@ -1498,11 +1520,11 @@ router.put("/saveReminder/:id/:training/:empId", async (req, res) => {
     const query = `
       UPDATE allocatedtraining
       SET 
-          reminder = ? 
+          reminder = $1
       WHERE 
-          id = ? AND 
-          training = ? AND 
-          empId = ?
+          id = $2 AND
+          training = $3 AND
+          empId = $4
     `;
 
     const [result] = await pool.query(query, [
@@ -1534,7 +1556,7 @@ router.get("/getTrainingReminder/:empId", async (req, res) => {
       `
       SELECT id, training, reminder
       FROM allocatedtraining
-      WHERE empId = ? AND DATE(created_at) = CURDATE()
+      WHERE empId = $1 AND created_at::date = CURRENT_DATE
       `,
       [empId]
     );
@@ -1552,7 +1574,7 @@ router.get("/getAssignedEmployees/:empId", async (req, res) => {
     const [rows] = await pool.query(`
             SELECT w.empId, p.NAME, w.designation, w.department
             FROM workdetails w JOIN personaldetails p ON w.empId = p.empId
-            WHERE w.supervisor = ?
+            WHERE w.supervisor = $1
         `, [supervisor]);
     res.status(200).json(rows);
   } catch (error) {

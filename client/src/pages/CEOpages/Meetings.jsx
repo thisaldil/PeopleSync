@@ -7,14 +7,12 @@ import {
   FaTrash,
 } from "react-icons/fa";
 import ProfilePicture from "../../components/subComponents/ProfilePicture";
-import { db } from "../../firebase";
-import { ref, set, push, onValue, remove } from "firebase/database";
+import supabase from "../../supabase";
 import {
-  getStorage,
-  ref as storageRef,
-  uploadBytes,
-  getDownloadURL,
-} from "firebase/storage";
+  createRoom,
+  signRoomFile,
+  uploadRoomFile,
+} from "../../services/supabaseRooms";
 import MeetingssModel from "./MeetingssModel.jsx";
 import axios from "axios";
 
@@ -45,58 +43,118 @@ const Communication = () => {
   }, []);
 
   useEffect(() => {
-    const meetingsRef = ref(db, "meetings/");
-    const unsubscribe = onValue(meetingsRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        const loadedMeetings = Object.entries(data)
-          .map(([key, value]) => ({
-            meetingId: key,
-            timestamp: value.timestamp || Date.now(),
-            participants: value.members || [],
-          }))
-          .filter((meeting) => {
-            return meeting.participants.includes(selectedUser);
-          })
-          .sort((a, b) => b.timestamp - a.timestamp);
-        setMeetings(loadedMeetings);
-        if (loadedMeetings.length > 0 && !currentMeetingId) {
-          setCurrentMeetingId(loadedMeetings[0].meetingId);
+    if (!selectedUser) return undefined;
+
+    let active = true;
+    const loadMeetings = async () => {
+      const { data: memberships, error: membershipError } = await supabase
+        .from("meetingmembers")
+        .select("meetingid")
+        .eq("empid", selectedUser);
+      if (membershipError) throw membershipError;
+
+      const meetingIds = memberships.map((member) => member.meetingid);
+      if (meetingIds.length === 0) {
+        if (active) {
+          setMeetings([]);
+          setCurrentMeetingId(null);
         }
+        return;
       }
-    });
-    return () => unsubscribe();
+
+      const { data, error } = await supabase
+        .from("meetings")
+        .select("id, title, created_at")
+        .in("id", meetingIds)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      if (!active) return;
+
+      const loadedMeetings = data.map((meeting) => ({
+        meetingId: meeting.id,
+        title: meeting.title,
+        timestamp: new Date(meeting.created_at).getTime(),
+      }));
+      setMeetings(loadedMeetings);
+      if (!loadedMeetings.some((meeting) => meeting.meetingId === currentMeetingId)) {
+        setCurrentMeetingId(loadedMeetings[0]?.meetingId || null);
+      }
+    };
+
+    loadMeetings().catch((error) => console.error("Error loading meetings:", error));
+    const channel = supabase
+      .channel(`meeting-list:${selectedUser}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "meetingmembers", filter: `empid=eq.${selectedUser}` },
+        () => loadMeetings().catch((error) => console.error("Error refreshing meetings:", error))
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "meetings" },
+        () => loadMeetings().catch((error) => console.error("Error refreshing meetings:", error))
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
   }, [currentMeetingId, selectedUser]);
 
   useEffect(() => {
-    if (currentMeetingId) {
-      const messagesRef = ref(db, `meetings/${currentMeetingId}/messages/`);
-      const unsubscribe = onValue(messagesRef, (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-          const loadedMessages = Object.values(data);
-          setMessages(loadedMessages);
-        } else {
-          setMessages([]);
-        }
-      });
-
-      const fetchMeetingMembers = async () => {
-        try {
-          const response = await axios.get(
-            `http://localhost:4000/admin/getAllMMembers/${currentMeetingId}`
-          );
-          setMeetingMembers(response.data);
-        } catch (error) {
-          console.error("Error fetching meeting members:", error);
-        }
-      };
-
-      fetchMeetingMembers();
-      return () => unsubscribe();
-    } else {
+    if (!currentMeetingId) {
       setMessages([]);
+      setMeetingMembers([]);
+      return undefined;
     }
+
+    let active = true;
+    const loadMessages = async () => {
+      const { data, error } = await supabase
+        .from("meeting_messages")
+        .select("id, sender_emp_id, sender_role, content, file_url, file_name, created_at")
+        .eq("meeting_id", currentMeetingId)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+
+      const loadedMessages = await Promise.all(
+        data.map(async (row) => ({
+          messageId: row.id,
+          sender: row.sender_emp_id,
+          role: row.sender_role || "",
+          content: row.content || "",
+          fileURL: row.file_url
+            ? await signRoomFile("meeting-files", row.file_url)
+            : null,
+          fileName: row.file_name,
+          timestamp: new Date(row.created_at).getTime(),
+        }))
+      );
+      if (active) setMessages(loadedMessages);
+    };
+    const fetchMeetingMembers = async () => {
+      const response = await axios.get(
+        `http://localhost:4000/admin/getAllMMembers/${currentMeetingId}`
+      );
+      if (active) setMeetingMembers(response.data);
+    };
+
+    loadMessages().catch((error) => console.error("Error loading meeting messages:", error));
+    fetchMeetingMembers().catch((error) => console.error("Error fetching meeting members:", error));
+    const channel = supabase
+      .channel(`meeting-messages:${currentMeetingId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "meeting_messages", filter: `meeting_id=eq.${currentMeetingId}` },
+        () => loadMessages().catch((error) => console.error("Error refreshing meeting messages:", error))
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
   }, [currentMeetingId]);
 
   const handleSendMessage = async () => {
@@ -105,34 +163,27 @@ const Communication = () => {
         return;
       }
 
-      const storage = getStorage();
-      let uploadedFileURL = null;
-      let uploadedFileName = null;
-
-      if (file) {
-        const fileRef = storageRef(storage, `uploads/${file.name}`);
-        const uploadResult = await uploadBytes(fileRef, file);
-        uploadedFileURL = await getDownloadURL(uploadResult.ref);
-        uploadedFileName = file.name;
-      }
-
-      const newMessage = {
-        sender: selectedUser,
-        role,
-        content: message,
-        fileURL: uploadedFileURL,
-        fileName: uploadedFileName,
-        timestamp: Date.now(),
-      };
-
       try {
-        const messagesRef = ref(db, `meetings/${currentMeetingId}/messages/`);
-        const newMessageRef = push(messagesRef);
-        await set(newMessageRef, newMessage);
-        setMessages([
-          ...messages,
-          { ...newMessage, messageId: newMessageRef.key },
-        ]);
+        if (!currentMeetingId) throw new Error("Select a meeting before sending a message.");
+        const filePath = file
+          ? await uploadRoomFile("meeting-files", currentMeetingId, file)
+          : null;
+        const { error } = await supabase.from("meeting_messages").insert({
+          meeting_id: currentMeetingId,
+          sender_emp_id: selectedUser,
+          content: message.trim() || null,
+          file_url: filePath,
+          file_name: file?.name || null,
+        });
+        if (error) {
+          if (filePath) {
+            const { error: cleanupError } = await supabase.storage
+              .from("meeting-files")
+              .remove([filePath]);
+            if (cleanupError) console.error("Could not remove unused meeting upload:", cleanupError);
+          }
+          throw error;
+        }
         setMessage("");
         setFile(null);
         setFileName("");
@@ -158,16 +209,15 @@ const Communication = () => {
     setIsMeetingssModelOpen(false);
   };
 
-  const handleCreateMeetingWithMembers = async (members) => {
-    const newMeetingRef = push(ref(db, "meeting/"));
-    const newMeeting = {
-      participants: [selectedUser, ...members],
-      timestamp: Date.now(),
-    };
-    await set(newMeetingRef, newMeeting);
-    setCurrentMeetingId(newMeetingRef.key);
-    setMessages([]);
-    setIsMeetingssModelOpen(false);
+  const handleCreateMeetingWithMembers = async ({ title, memberIds }) => {
+    try {
+      const meetingId = await createRoom("meetings", title, selectedUser, memberIds);
+      setCurrentMeetingId(meetingId);
+      setMessages([]);
+      setIsMeetingssModelOpen(false);
+    } catch (error) {
+      console.error("Error creating meeting:", error);
+    }
   };
 
   const handleDelete = async (meetingId) => {
@@ -177,11 +227,15 @@ const Communication = () => {
 
     if (confirmDelete) {
       try {
-        const meetingRef = ref(db, `meetings/${meetingId}`);
-        await remove(meetingRef);
-        await axios.delete(
-          `http://localhost:4000/admin/deleteMeeting/${meetingId}`
+        const { error } = await supabase
+          .from("meetings")
+          .delete()
+          .eq("id", meetingId);
+        if (error) throw error;
+        setMeetings((current) =>
+          current.filter((meeting) => meeting.meetingId !== meetingId)
         );
+        if (currentMeetingId === meetingId) setCurrentMeetingId(null);
       } catch (error) {
         console.error("Error removing meeting: ", error);
         alert("Error removing meeting");
@@ -215,7 +269,7 @@ const Communication = () => {
                   : "bg-gray-100"
               }`}
             >
-              <span>{meeting.meetingId}</span>
+              <span>{meeting.title || meeting.meetingId}</span>
               <button onClick={() => handleDelete(meeting.meetingId)}>
                 <FaTrash
                   className={`my-auto ${

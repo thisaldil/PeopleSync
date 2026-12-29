@@ -1,22 +1,12 @@
 const express = require("express");
 const router = express.Router();
 const multer = require("multer");
-const { initializeApp, getApps, getApp } = require("firebase/app");
 const {
-  getStorage,
-  ref,
-  getDownloadURL,
-  uploadBytesResumable,
-  deleteObject,
-} = require("firebase/storage");
-const pool = require("../database"); // Import MySQL connection pool
-const firebaseConfig = require("../config/firebase.config");
-
-// Initialize Firebase App if not already initialized
-const firebaseApp = !getApps().length
-  ? initializeApp(firebaseConfig)
-  : getApp();
-const storage = getStorage(firebaseApp);
+  createSignedUrl,
+  removeFile,
+  uploadFile,
+} = require("../utils/supabaseStorage");
+const pool = require("../database");
 
 // Multer middleware for file uploads
 const upload = multer({ storage: multer.memoryStorage() });
@@ -25,31 +15,6 @@ const upload = multer({ storage: multer.memoryStorage() });
 const giveCurrentDateTime = () =>
   new Date().toISOString().replace(/T/, " ").replace(/\..+/, "");
 
-// Upload file to Firebase
-const uploadToFirebase = async (file) => {
-  if (!file) throw new Error("No file uploaded");
-
-  try {
-    const dateTime = giveCurrentDateTime();
-    const storageRef = ref(
-      storage,
-      `attachments/${file.originalname} ${dateTime}`
-    );
-    const metadata = { contentType: file.mimetype };
-
-    const snapshot = await uploadBytesResumable(
-      storageRef,
-      file.buffer,
-      metadata
-    );
-    const downloadURL = await getDownloadURL(snapshot.ref);
-
-    return downloadURL;
-  } catch (error) {
-    console.error("Error uploading file to Firebase:", error);
-    throw new Error("Failed to upload file to Firebase");
-  }
-};
 // Add new post (Specific roles only)
 router.post("/posts", upload.single("attachment"), async (req, res) => {
   const { title, content, userRole } = req.body;
@@ -62,17 +27,21 @@ router.post("/posts", upload.single("attachment"), async (req, res) => {
       .json({ error: "You are not authorized to create posts." });
   }
 
+  let filePath = null;
   try {
-    const attachmentUrl = req.file ? await uploadToFirebase(req.file) : null;
+    filePath = req.file
+      ? await uploadFile("company-documents", "posts", req.file)
+      : null;
+    const attachmentUrl = await createSignedUrl("company-documents", filePath);
 
     const query = `
         INSERT INTO posts (title, content, attachment, created_at)
-        VALUES (?, ?, ?, ?)
+        VALUES ($1, $2, $3, $4)
       `;
     const [result] = await pool.query(query, [
       title,
       content,
-      attachmentUrl,
+      filePath,
       giveCurrentDateTime(),
     ]);
 
@@ -82,6 +51,13 @@ router.post("/posts", upload.single("attachment"), async (req, res) => {
       attachmentUrl,
     });
   } catch (error) {
+    if (filePath) {
+      try {
+        await removeFile("company-documents", filePath);
+      } catch (cleanupError) {
+        console.error("Could not remove unused post attachment:", cleanupError);
+      }
+    }
     console.error("Error creating post:", error);
     res.status(500).json({ error: "Failed to create post." });
   }
@@ -93,7 +69,11 @@ router.get("/posts", async (req, res) => {
     const [rows] = await pool.query(
       "SELECT * FROM posts ORDER BY created_at DESC"
     );
-    res.status(200).json(rows);
+    const posts = await Promise.all(rows.map(async (post) => ({
+      ...post,
+      attachment: await createSignedUrl("company-documents", post.attachment),
+    })));
+    res.status(200).json(posts);
   } catch (error) {
     console.error("Error fetching posts:", error);
     res.status(500).json({ error: "Failed to fetch posts." });
@@ -103,9 +83,7 @@ router.get("/posts", async (req, res) => {
 router.get("/posts/created_at", async (req, res) => {
   try {
     // Query to fetch post id and created_at fields
-    const [rows] = await pool
-      .promise()
-      .query("SELECT id, created_at FROM posts");
+    const [rows] = await pool.query("SELECT id, created_at FROM posts");
     res.status(200).json(rows);
   } catch (error) {
     console.error("Error fetching created_at values:", error);
@@ -119,7 +97,7 @@ router.post("/posts/:id/like", async (req, res) => {
 
   try {
     const query = `
-      UPDATE posts SET likes = likes + 1 WHERE id = ?
+      UPDATE posts SET likes = likes + 1 WHERE id = $1
     `;
     const [result] = await pool.query(query, [id]);
 
@@ -140,7 +118,7 @@ router.post("/posts/:id/unlike", async (req, res) => {
 
   try {
     const query = `
-      UPDATE posts SET likes = likes - 1 WHERE id = ? AND likes > 0
+      UPDATE posts SET likes = likes - 1 WHERE id = $1 AND likes > 0
     `;
     const [result] = await pool.query(query, [id]);
 
@@ -184,8 +162,8 @@ router.post("/posts/:id/comment", async (req, res) => {
 
   try {
     const query = `
-      INSERT INTO comments (post_id, user, comment, created_at)
-      VALUES (?, ?, ?, ?)
+      INSERT INTO comments (post_id, "user", comment, created_at)
+      VALUES ($1, $2, $3, $4)
     `;
     await pool.query(query, [id, user, comment, giveCurrentDateTime()]);
 
@@ -202,7 +180,7 @@ router.get("/posts/:id/comments", async (req, res) => {
 
   try {
     const query = `
-        SELECT * FROM comments WHERE post_id = ? ORDER BY created_at ASC
+        SELECT * FROM comments WHERE post_id = $1 ORDER BY created_at ASC
       `;
     const [rows] = await pool.query(query, [id]);
 
@@ -223,58 +201,61 @@ router.get("/posts/:id/comments", async (req, res) => {
 router.put("/posts/:id", upload.single("attachment"), async (req, res) => {
   const { id } = req.params;
   const { title, content } = req.body;
+  let newFilePath = null;
+  let databaseUpdated = false;
 
   try {
-    // Fetch the post to check if it exists and get the current attachment URL
     const [rows] = await pool.query(
-      "SELECT attachment FROM posts WHERE id = ?",
+      "SELECT attachment FROM posts WHERE id = $1",
       [id]
     );
     if (rows.length === 0) {
       return res.status(404).json({ error: "Post not found." });
     }
 
-    const currentAttachmentUrl = rows[0].attachment;
-
-    // Upload a new attachment if provided
-    let newAttachmentUrl = currentAttachmentUrl;
+    const currentFilePath = rows[0].attachment;
     if (req.file) {
-      // Upload the new file
-      newAttachmentUrl = await uploadToFirebase(req.file);
-
-      // Delete the old attachment from Firebase Storage
-      if (currentAttachmentUrl) {
-        const filePath = currentAttachmentUrl.split("/o/")[1]?.split("?")[0];
-        const decodedFilePath = decodeURIComponent(filePath);
-        const fileRef = ref(storage, decodedFilePath);
-        await deleteObject(fileRef);
-      }
+      newFilePath = await uploadFile("company-documents", "posts", req.file);
     }
 
-    // Update the post in the database
     const query = `
           UPDATE posts 
-          SET title = ?, content = ?, attachment = ?, updated_at = ?
-          WHERE id = ?
+          SET title = $1, content = $2, attachment = $3, updated_at = $4
+          WHERE id = $5
         `;
     const [result] = await pool.query(query, [
       title,
       content,
-      newAttachmentUrl,
+      newFilePath || currentFilePath,
       giveCurrentDateTime(),
       id,
     ]);
 
     if (result.affectedRows === 0) {
+      if (newFilePath) await removeFile("company-documents", newFilePath);
       return res.status(404).json({ error: "Post not found or not updated." });
+    }
+    databaseUpdated = true;
+    if (newFilePath && currentFilePath) {
+      await removeFile("company-documents", currentFilePath);
     }
 
     res.status(200).json({
       message: "Post updated successfully.",
       postId: id,
-      attachmentUrl: newAttachmentUrl,
+      attachmentUrl: await createSignedUrl(
+        "company-documents",
+        newFilePath || currentFilePath
+      ),
     });
   } catch (error) {
+    if (newFilePath && !databaseUpdated) {
+      try {
+        await removeFile("company-documents", newFilePath);
+      } catch (cleanupError) {
+        console.error("Could not remove unused post attachment:", cleanupError);
+      }
+    }
     console.error("Error updating post:", error);
     res.status(500).json({ error: "Failed to update post." });
   }
@@ -285,31 +266,21 @@ router.delete("/posts/:id", async (req, res) => {
   const { id } = req.params;
 
   try {
-    // Fetch the post to get the attachment URL
     const [rows] = await pool.query(
-      "SELECT attachment FROM posts WHERE id = ?",
+      "SELECT attachment FROM posts WHERE id = $1",
       [id]
     );
     if (rows.length === 0) {
       return res.status(404).json({ error: "Post not found." });
     }
 
-    const attachmentUrl = rows[0].attachment;
-
-    // Delete the attachment from Firebase Storage
-    if (attachmentUrl) {
-      const filePath = attachmentUrl.split("/o/")[1]?.split("?")[0];
-      const decodedFilePath = decodeURIComponent(filePath);
-      const fileRef = ref(storage, decodedFilePath);
-      await deleteObject(fileRef);
-    }
-
-    // Delete the post from the database
-    const [result] = await pool.query("DELETE FROM posts WHERE id = ?", [id]);
+    const filePath = rows[0].attachment;
+    const [result] = await pool.query("DELETE FROM posts WHERE id = $1", [id]);
 
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: "Post not found." });
     }
+    await removeFile("company-documents", filePath);
 
     res.status(200).json({ message: "Post deleted successfully." });
   } catch (error) {
@@ -324,7 +295,7 @@ router.post("/addStickyCard", async (req, res) => {
 
   try {
     const [results] = await pool.query(
-      `INSERT INTO sticky_card (title, description, updated_at) VALUES (?, ?, NOW())`,
+      `INSERT INTO sticky_card (title, description, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP)`,
       [title, description]
     );
 
@@ -357,7 +328,7 @@ router.get("/getStickyCard/:id", async (req, res) => {
 
   try {
     const [results] = await pool.query(
-      "SELECT * FROM sticky_card WHERE id = ?",
+      "SELECT * FROM sticky_card WHERE id = $1",
       [cardId]
     );
 
@@ -379,7 +350,7 @@ router.put("/updateStickyCard/:id", async (req, res) => {
 
   try {
     const [results] = await pool.query(
-      `UPDATE sticky_card SET title = ?, description = ?, updated_at = NOW() WHERE id = ?`,
+      `UPDATE sticky_card SET title = $1, description = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $3`,
       [title, description, cardId]
     );
 
@@ -404,7 +375,7 @@ router.delete("/deleteStickyCard/:id", async (req, res) => {
   const cardId = req.params.id;
 
   try {
-    const [results] = await pool.query("DELETE FROM sticky_card WHERE id = ?", [
+    const [results] = await pool.query("DELETE FROM sticky_card WHERE id = $1", [
       cardId,
     ]);
 

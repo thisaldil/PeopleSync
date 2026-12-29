@@ -3,19 +3,17 @@ const router = express.Router();
 const pool = require("../database");
 const nodemailer = require("nodemailer");
 const { validationResult } = require("express-validator");
-const bcrypt = require("bcrypt");
 const multer = require("multer");
-const crypto = require("crypto");
-const { initializeApp } = require("firebase/app");
+const supabase = require("../config/supabase");
 const {
-  getStorage,
-  ref,
-  getDownloadURL,
-  uploadBytesResumable,
-} = require("firebase/storage");
-const config = require("../config/firebase.config");
+  createSignedUrl,
+  removeFile,
+  uploadFile,
+} = require("../utils/supabaseStorage");
+const upload = multer({ storage: multer.memoryStorage() });
 
 const validRoles = [
+  "Admin",
   "Employee",
   "Team Leader",
   "HR",
@@ -37,81 +35,43 @@ const transporter = nodemailer.createTransport({
 router.post("/loginCredentials", async (req, res) => {
   const { empId, email, password, role } = req.body;
 
-  // Validate the role
   if (!validRoles.includes(role)) {
     return res.status(400).json({ error: "Invalid role" });
   }
+  if (
+    (req.user.role === "HR" && role !== "Employee") ||
+    !["Admin", "HR"].includes(req.user.role)
+  ) {
+    return res.status(403).json({ error: "You cannot assign this role" });
+  }
 
   try {
-    // Hash the password
-    const hashedPassword = await bcrypt.hash(password, 10);
-    // Log the hashed password for debugging
+    const { data: authData, error: authError } =
+      await supabase.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+      });
+    if (authError) throw authError;
 
-    const newEmployeeLogin = { empId, email, password: hashedPassword, role };
+    const { error: profileError } = await supabase.from("profiles").insert({
+      id: authData.user.id,
+      emp_id: empId,
+      email,
+      role,
+    });
+    if (profileError) {
+      await supabase.auth.admin.deleteUser(authData.user.id);
+      throw profileError;
+    }
 
-    const [results] = await pool.query(
-      "INSERT INTO logindetails (empId, email, password, role) VALUES (?, ?, ?, ?)",
-      [
-        newEmployeeLogin.empId,
-        newEmployeeLogin.email,
-        newEmployeeLogin.password,
-        newEmployeeLogin.role, // Include the role in the insert
-      ]
-    );
-
-    // Get the newly created employee ID
-    const employeeId = results.insertId; // Use results.insertId to get the new employee's ID
-
-    // Send success response with employee ID
-    res
-      .status(201)
-      .json({ message: "Employee Login Created successfully", employeeId });
+    res.status(201).json({
+      message: "Employee login created successfully",
+      employeeId: empId,
+    });
   } catch (error) {
     console.error("Error saving employee login data:", error);
     res.status(500).json({ error: "Error saving employee login data" });
-  }
-});
-
-// Use the secret key from environment variables
-const JWT_SECRET = process.env.JWT_SECRET;
-
-//employee login
-router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
-
-  try {
-    // Retrieve employee by email
-    const [rows] = await pool.query(
-      "SELECT * FROM logindetails WHERE email = ?",
-      [email]
-    );
-
-    if (rows.length === 0) {
-      return res.status(401).json({ message: "Invalid email" });
-    }
-
-    const employee = rows[0];
-
-    // Compare password with hashed password
-    const match = await bcrypt.compare(password, employee.password);
-    if (!match) {
-      return res.status(401).json({ message: "Invalid password" });
-    }
-
-    // Successful login: create a token
-    const token = jwt.sign({ empId: employee.empId }, JWT_SECRET, {
-      expiresIn: "1h",
-    });
-
-    res.status(200).json({
-      message: "Login successful",
-      token,
-      employeeId: employee.empId,
-      role: employee.role,
-    });
-  } catch (error) {
-    console.error("Error during login:", error);
-    res.status(500).json({ error: "Error during login" });
   }
 });
 
@@ -121,7 +81,7 @@ router.get("/getEmployee/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM logindetails WHERE empId = ?",
+      'SELECT empid AS "empId", email, role FROM logindetails WHERE empid = $1',
       [employeeId]
     );
 
@@ -160,7 +120,7 @@ router.post("/workDetails/:empId", async (req, res) => {
     };
 
     const [results] = await pool.query(
-      "INSERT INTO workdetails (empId, workEmail, workPhone, department, location, designation, supervisor) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO workdetails (empId, workEmail, workPhone, department, location, designation, supervisor) VALUES ($1, $2, $3, $4, $5, $6, $7)",
       [
         newWorkDetails.empId,
         newWorkDetails.workEmail,
@@ -209,17 +169,21 @@ router.put("/workDetails/:empId", async (req, res) => {
     let values = [];
     for (let key in updateWorkDetails) {
       if (updateWorkDetails[key]) {
-        query += `${key} = ?, `;
         values.push(updateWorkDetails[key]);
+        query += `${key} = $${values.length}, `;
       }
+    }
+
+    if (values.length === 0) {
+      return res.status(400).json({ error: "No work details provided" });
     }
 
     // Remove the trailing comma and space
     query = query.slice(0, -2);
-    query += " WHERE empId = ?";
 
     // Add the empId as the last value for the WHERE condition
     values.push(empId);
+    query += ` WHERE empId = $${values.length}`;
 
     const [results] = await pool.query(query, values);
 
@@ -244,7 +208,7 @@ router.get("/getEmployee/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM logindetails WHERE empId = ?",
+      'SELECT empid AS "empId", email, role FROM logindetails WHERE empid = $1',
       [employeeId]
     );
 
@@ -265,7 +229,7 @@ router.get("/getWorkDetails/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM workdetails WHERE empId = ?",
+      "SELECT * FROM workdetails WHERE empId = $1",
       [employeeId]
     );
 
@@ -298,14 +262,14 @@ router.post("/savePersonalDetails/:empId", async (req, res) => {
 
   try {
     const [existing] = await pool.query(
-      "SELECT * FROM personaldetails WHERE empId = ?",
+      "SELECT * FROM personaldetails WHERE empId = $1",
       [empId]
     );
 
     if (existing.length > 0) {
       // Update existing record
       await pool.query(
-        "UPDATE personaldetails SET name = ?, email = ?, phone = ?, emergency_contact = ?, address = ?, date_of_birth = ?, gender = ?, country = ?, marital_status = ?, dependents = ? WHERE empId = ?",
+        "UPDATE personaldetails SET name = $1, email = $2, phone = $3, emergency_contact = $4, address = $5, date_of_birth = $6, gender = $7, country = $8, marital_status = $9, dependents = $10 WHERE empId = $11",
         [
           name,
           email,
@@ -324,7 +288,7 @@ router.post("/savePersonalDetails/:empId", async (req, res) => {
     } else {
       // Insert new record
       await pool.query(
-        "INSERT INTO personaldetails (empId, name, email, phone, emergency_contact, address, date_of_birth, gender, country, marital_status, dependents) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO personaldetails (empId, name, email, phone, emergency_contact, address, date_of_birth, gender, country, marital_status, dependents) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
         [
           empId,
           name,
@@ -355,12 +319,21 @@ router.get("/getPersonalDetails/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM personaldetails WHERE empId = ?",
+      "SELECT * FROM personaldetails WHERE empId = $1",
       [employeeId]
     );
 
     if (rows.length > 0) {
-      res.status(200).json(rows[0]);
+      const personalDetails = rows[0];
+      personalDetails.profilepic = await createSignedUrl(
+        "employee-files",
+        personalDetails.profilepic
+      );
+      personalDetails.resume = await createSignedUrl(
+        "employee-files",
+        personalDetails.resume
+      );
+      res.status(200).json(personalDetails);
     } else {
       res.status(404).json({ message: "Personal details not found" });
     }
@@ -370,56 +343,45 @@ router.get("/getPersonalDetails/:empId", async (req, res) => {
   }
 });
 
-//upload profile image
-initializeApp(config.firebaseConfig);
-const storage = getStorage();
-const upload = multer({ storage: multer.memoryStorage() });
-
-function giveCurrentDateTime() {
-  return new Date().toISOString().replace(/:/g, "-");
-}
-
 //save profile pic
 router.post(
   "/uploadProfileImage/:empId",
   upload.single("profilePic"),
   async (req, res) => {
     const empId = req.params.empId;
+    let filePath = null;
 
     try {
       if (!req.file) {
         return res.status(400).send("No file uploaded.");
       }
 
-      const dateTime = giveCurrentDateTime();
-      const storageRef = ref(
-        storage,
-        `profilepic/${req.file.originalname} ${dateTime}`
+      filePath = await uploadFile(
+        "employee-files",
+        `${empId}/profilepic`,
+        req.file
       );
-      const metadata = {
-        contentType: req.file.mimetype,
-      };
-
-      const snapshot = await uploadBytesResumable(
-        storageRef,
-        req.file.buffer,
-        metadata
-      );
-      const downloadURL = await getDownloadURL(snapshot.ref);
+      const downloadURL = await createSignedUrl("employee-files", filePath);
 
       // Update profile picture URL in the database
       const updateQuery =
-        "UPDATE personaldetails SET profilepic = ? WHERE empId = ?";
-      await pool.query(updateQuery, [downloadURL, empId]);
+        "UPDATE personaldetails SET profilepic = $1 WHERE empId = $2";
+      await pool.query(updateQuery, [filePath, empId]);
 
       return res.send({
-        message:
-          "File uploaded to Firebase Storage and profile picture updated successfully",
+        message: "File uploaded and profile picture updated successfully",
         name: req.file.originalname,
         type: req.file.mimetype,
         downloadURL: downloadURL,
       });
     } catch (error) {
+      if (filePath) {
+        try {
+          await removeFile("employee-files", filePath);
+        } catch (cleanupError) {
+          console.error("Could not remove unused profile picture:", cleanupError);
+        }
+      }
       console.error("Error uploading file or updating profile picture:", error);
       return res.status(500).send(error.message);
     }
@@ -432,12 +394,14 @@ router.get("/getProfileImage/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT profilepic FROM personaldetails WHERE empId = ?",
+      "SELECT profilepic FROM personaldetails WHERE empId = $1",
       [empId]
     );
 
     if (rows.length > 0) {
-      res.status(200).json({ imageUrl: `${rows[0].profilepic}` });
+      res.status(200).json({
+        imageUrl: await createSignedUrl("employee-files", rows[0].profilepic),
+      });
     } else {
       res.status(404).json({ message: "Employee not found" });
     }
@@ -456,7 +420,7 @@ router.post("/experience/:empId", async (req, res) => {
     const newExperience = { empId, date_from, date_to, company, role };
 
     const [results] = await pool.query(
-      "INSERT INTO experience (empId, date_from, date_to, company, role) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO experience (empId, date_from, date_to, company, role) VALUES ($1, $2, $3, $4, $5)",
       [
         newExperience.empId,
         newExperience.date_from,
@@ -482,7 +446,7 @@ router.get("/getexperience/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM experience WHERE empId = ?",
+      "SELECT * FROM experience WHERE empId = $1",
       [employeeId]
     );
 
@@ -505,7 +469,7 @@ router.put("/updateExperience/:empId/:expId", async (req, res) => {
 
   try {
     const [results] = await pool.query(
-      "UPDATE experience SET date_from = ?, date_to = ?, company = ?, role = ? WHERE empId = ? AND id = ?",
+      "UPDATE experience SET date_from = $1, date_to = $2, company = $3, role = $4 WHERE empId = $5 AND id = $6",
       [date_from, date_to, company, role, empId, expId]
     );
 
@@ -515,7 +479,7 @@ router.put("/updateExperience/:empId/:expId", async (req, res) => {
 
     // Fetch the updated experience
     const [updatedExperience] = await pool.query(
-      "SELECT * FROM experience WHERE id = ?",
+      "SELECT * FROM experience WHERE id = $1",
       [expId]
     );
 
@@ -533,7 +497,7 @@ router.delete("/deleteExperience/:empId/:expId", async (req, res) => {
 
   try {
     const [result] = await pool.query(
-      "DELETE FROM experience WHERE empId = ? and id = ?",
+      "DELETE FROM experience WHERE empId = $1 and id = $2",
       [empId, expId]
     );
 
@@ -556,7 +520,7 @@ router.post("/education/:empId", async (req, res) => {
     const newEducation = { empId, date_from, date_to, institution, degree };
 
     const [results] = await pool.query(
-      "INSERT INTO education (empId, date_from, date_to, institution, degree) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO education (empId, date_from, date_to, institution, degree) VALUES ($1, $2, $3, $4, $5)",
       [
         newEducation.empId,
         newEducation.date_from,
@@ -581,7 +545,7 @@ router.get("/getEducation/:empId", async (req, res) => {
   const employeeId = req.params.empId;
 
   try {
-    const [rows] = await pool.query("SELECT * FROM education WHERE empId = ?", [
+    const [rows] = await pool.query("SELECT * FROM education WHERE empId = $1", [
       employeeId,
     ]);
 
@@ -604,7 +568,7 @@ router.put("/updateEducation/:empId/:eduId", async (req, res) => {
 
   try {
     const [results] = await pool.query(
-      "UPDATE education SET date_from = ?, date_to = ?, institution = ?, degree = ? WHERE empId = ? AND id = ?",
+      "UPDATE education SET date_from = $1, date_to = $2, institution = $3, degree = $4 WHERE empId = $5 AND id = $6",
       [date_from, date_to, institution, degree, empId, eduId]
     );
 
@@ -614,7 +578,7 @@ router.put("/updateEducation/:empId/:eduId", async (req, res) => {
 
     // Fetch the updated education
     const [updatedEducation] = await pool.query(
-      "SELECT * FROM education WHERE id = ?",
+      "SELECT * FROM education WHERE id = $1",
       [eduId]
     );
 
@@ -632,7 +596,7 @@ router.delete("/deleteEducation/:empId/:eduId", async (req, res) => {
 
   try {
     const [result] = await pool.query(
-      "DELETE FROM education WHERE empId = ? and id = ?",
+      "DELETE FROM education WHERE empId = $1 and id = $2",
       [empId, eduId]
     );
 
@@ -662,7 +626,7 @@ router.post("/support/:empId", async (req, res) => {
     const newSupport = { empId, email, subject, message };
 
     const [results] = await pool.query(
-      "INSERT INTO support (empId, email, subject, message) VALUES (?, ?, ?, ?)",
+      "INSERT INTO support (empId, email, subject, message) VALUES ($1, $2, $3, $4)",
       [
         newSupport.empId,
         newSupport.email,
@@ -684,100 +648,36 @@ router.post("/support/:empId", async (req, res) => {
 });
 
 router.post("/requestPasswordReset", async (req, res) => {
-  try {
-    const { empId, email } = req.body;
-
-    if (!empId && !email) {
-      return res
-        .status(400)
-        .json({ message: "Please provide either employee ID or email." });
-    }
-
-    // Query the database using either empId or email
-    let query = "";
-    let queryParam = "";
-
-    if (empId) {
-      query = "SELECT * FROM logindetails WHERE empId = ?";
-      queryParam = empId;
-    } else if (email) {
-      query = "SELECT * FROM logindetails WHERE email = ?";
-      queryParam = email;
-    }
-
-    const [rows] = await pool.query(query, [queryParam]);
-
-    if (rows.length === 0) {
-      return res.status(404).json({ message: "Employee not found" });
-    }
-
-    const employee = rows[0];
-
-    // Generate a random 6-digit code
-    const resetCode = crypto.randomInt(100000, 999999);
-
-    // Save the reset code and its expiration time (you'll need to adjust this part for your DB model)
-    const resetCodeExpires = Date.now() + 15 * 60 * 1000; // 15 minutes
-
-    await pool.query(
-      "UPDATE logindetails SET resetcode = ?, resetcodeexpires = ? WHERE empId = ?",
-      [resetCode, resetCodeExpires, employee.empId]
-    );
-
-    // Send the reset code via email
-    const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: employee.email,
-      subject: "Password Reset Request",
-      text: `Your password reset code is ${resetCode}. It will expire in 15 minutes.`,
-    };
-
-    await transporter.sendMail(mailOptions);
-
-    res.status(200).json({ message: "Reset code sent to email" });
-  } catch (error) {
-    console.error("Error requesting password reset:", error.message);
-    res.status(500).json({ message: "Internal server error" });
+  const { email } = req.body;
+  const redirectTo = process.env.PASSWORD_RESET_REDIRECT_URL;
+  if (!email || !redirectTo) {
+    return res.status(400).json({ error: "Email and reset URL are required" });
   }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo,
+  });
+  if (error) {
+    console.error("Password reset request failed:", error);
+    return res.status(500).json({ error: "Unable to send password reset email" });
+  }
+  return res.status(200).json({ message: "Password reset email sent" });
 });
 
-//reset password
 router.post("/resetPassword", async (req, res) => {
-  try {
-    const { resetCode, newPassword } = req.body;
-
-    // Fetch the user with the given reset code
-    const [rows] = await pool.query(
-      "SELECT * FROM logindetails WHERE resetcode = ?",
-      [resetCode]
-    );
-
-    // If no user is found with the reset code
-    if (rows.length === 0) {
-      return res.status(404).json({ message: "Reset code not found" });
-    }
-
-    const user = rows[0];
-
-    // Check if the reset code is expired
-    if (new Date(user.resetCodeExpires) < Date.now()) {
-      return res.status(400).json({ message: "Reset code has expired" });
-    }
-
-    // Hash the new password
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-
-    // Update the user's password and clear the reset code fields
-    await pool.query(
-      "UPDATE logindetails SET password = ?, resetcode = NULL, resetcodeexpires = NULL WHERE empId = ?",
-      [hashedPassword, user.empId]
-    );
-
-    res.status(200).json({ message: "Password updated successfully" });
-  } catch (error) {
-    console.error("Error resetting password:", error.message);
-    res.status(500).json({ message: "Internal server error" });
+  const { newPassword } = req.body;
+  if (!newPassword || newPassword.length < 8) {
+    return res.status(400).json({ error: "Password must be at least 8 characters" });
   }
+
+  const { error } = await supabase.auth.admin.updateUserById(req.user.id, {
+    password: newPassword,
+  });
+  if (error) {
+    console.error("Password update failed:", error);
+    return res.status(500).json({ error: "Unable to update password" });
+  }
+  return res.status(200).json({ message: "Password updated successfully" });
 });
 
 //request leave
@@ -808,7 +708,7 @@ router.post("/requestLeave/:empId", async (req, res) => {
     };
 
     const [results] = await pool.query(
-      "INSERT INTO leave_requests (empId, leave_type, date_from, date_to, time_from, time_to, description, status, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO leave_requests (empId, leave_type, date_from, date_to, time_from, time_to, description, status, createdAt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
       [
         newLeave.empId,
         newLeave.leave_type,
@@ -838,7 +738,7 @@ router.get("/getLeaveRequest/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM leave_requests WHERE empId = ?",
+      "SELECT * FROM leave_requests WHERE empId = $1",
       [employeeId]
     );
 
@@ -861,14 +761,14 @@ router.delete("/deleteLeave/:empId/:leaveId", async (req, res) => {
   try {
     // Get the leave request's creation time
     const [leave] = await pool.query(
-      "SELECT createdAt FROM leave_requests WHERE empId = ? and id = ?",
+      "SELECT createdAt FROM leave_requests WHERE empId = $1 and id = $2",
       [empId, leaveId]
     );
 
     if (!leave.length) {
       return res.status(404).json({ error: "Leave request not found" });
     }
-    await pool.query("DELETE FROM leave_requests WHERE empId = ? AND id = ?", [
+    await pool.query("DELETE FROM leave_requests WHERE empId = $1 AND id = $2", [
       empId,
       leaveId,
     ]);
@@ -885,12 +785,12 @@ router.get("/leaveAnalysis/:empId", async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      `SELECT leave_type, 
-                    COUNT(*) AS total_leaves, 
-                    SUM(TIMESTAMPDIFF(HOUR, CONCAT(date_from, ' ', time_from), CONCAT(date_to, ' ', time_to))) AS total_hours,
-                    SUM(DATEDIFF(date_to, date_from) + 1) AS total_days
+      `SELECT leave_type,
+                    COUNT(*) AS total_leaves,
+                    SUM(EXTRACT(EPOCH FROM ((date_to + time_to) - (date_from + time_from))) / 3600) AS total_hours,
+                    SUM(date_to - date_from + 1) AS total_days
              FROM leave_requests 
-             WHERE empId = ? 
+             WHERE empId = $1
              GROUP BY leave_type`,
       [employeeId]
     );
@@ -915,13 +815,13 @@ router.post("/attendance/:empId", async (req, res) => {
 
   try {
     const [existingRecord] = await pool.query(
-      "SELECT * FROM attendance WHERE empId = ? AND punch_in_date = ?",
+      "SELECT * FROM attendance WHERE empId = $1 AND punch_in_date = $2",
       [empId, currentDate]
     );
 
     if (existingRecord.length > 0) {
       const updatedRecord = await pool.query(
-        "UPDATE attendance SET punch_out_time = ?, note = ? WHERE empId = ? AND punch_in_date = ?",
+        "UPDATE attendance SET punch_out_time = $1, note = $2 WHERE empId = $3 AND punch_in_date = $4",
         [punch_out_time, note, empId, currentDate]
       );
 
@@ -940,7 +840,7 @@ router.post("/attendance/:empId", async (req, res) => {
         createdAt,
       };
       const [results] = await pool.query(
-        "INSERT INTO attendance (empId, punch_in_date, punch_out_date, punch_in_time, punch_out_time, note, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO attendance (empId, punch_in_date, punch_out_date, punch_in_time, punch_out_time, note, createdAt) VALUES ($1, $2, $3, $4, $5, $6, $7)",
         [
           newAttendance.empId,
           newAttendance.punch_in_date,
@@ -972,7 +872,7 @@ router.get("/getAttendance/:empId", async (req, res) => {
   try {
     // Get all attendance records for the employee
     const [records] = await pool.query(
-      "SELECT punch_in_date, punch_in_time, punch_out_time FROM attendance WHERE empId = ?",
+      "SELECT punch_in_date, punch_in_time, punch_out_time FROM attendance WHERE empId = $1",
       [empId]
     );
 
@@ -1012,25 +912,25 @@ router.get("/attendanceAnalysis/:empId", async (req, res) => {
   try {
     // Query to get worked hours for the week (grouped by day of the week)
     const weekQuery = `
-            SELECT 
-                DAYNAME(punch_in_date) AS dayOfWeek, 
-                ROUND(SUM(TIMESTAMPDIFF(MINUTE, punch_in_time, punch_out_time)) / 60, 2) AS workedHours
+            SELECT
+                to_char(punch_in_date, 'FMDay') AS "dayOfWeek",
+                ROUND(SUM(EXTRACT(EPOCH FROM (punch_out_time - punch_in_time))) / 3600, 2) AS "workedHours"
             FROM attendance
-            WHERE empId = ? 
-            AND WEEK(punch_in_date) = WEEK(CURDATE())
-            GROUP BY dayOfWeek;
+            WHERE empId = $1
+              AND date_trunc('week', punch_in_date::timestamp) = date_trunc('week', CURRENT_DATE::timestamp)
+            GROUP BY punch_in_date;
         `;
     const [weekData] = await pool.query(weekQuery, [empId]);
 
     // Query to get total hours worked per month
     const monthQuery = `
-            SELECT 
-                MONTHNAME(punch_in_date) AS month, 
-                ROUND(SUM(TIMESTAMPDIFF(MINUTE, punch_in_time, punch_out_time)) / 60, 2) AS workedHours
+            SELECT
+                to_char(punch_in_date, 'FMMonth') AS month,
+                ROUND(SUM(EXTRACT(EPOCH FROM (punch_out_time - punch_in_time))) / 3600, 2) AS "workedHours"
             FROM attendance
-            WHERE empId = ? 
-            GROUP BY month
-            ORDER BY MONTH(punch_in_date);
+            WHERE empId = $1
+            GROUP BY EXTRACT(MONTH FROM punch_in_date), to_char(punch_in_date, 'FMMonth')
+            ORDER BY EXTRACT(MONTH FROM punch_in_date);
         `;
     const [monthData] = await pool.query(monthQuery, [empId]);
 
@@ -1053,7 +953,7 @@ router.get("/getCurrentDateAttendance/:empId", async (req, res) => {
 
   try {
     const [records] = await pool.query(
-      "SELECT punch_in_time, punch_out_time FROM attendance WHERE empId = ? AND punch_in_date = CURDATE()",
+      "SELECT punch_in_time, punch_out_time FROM attendance WHERE empId = $1 AND punch_in_date = CURRENT_DATE",
       [empId]
     );
 
@@ -1082,7 +982,7 @@ router.post("/payrollAssistance/:empId", async (req, res) => {
     };
 
     const [results] = await pool.query(
-      "INSERT INTO payroll_assistance (empId, date, subject, description) VALUES (?, ?, ?, ?)",
+      "INSERT INTO payroll_assistance (empId, date, subject, description) VALUES ($1, $2, $3, $4)",
       [
         newAssistance.empId,
         newAssistance.date,
@@ -1107,7 +1007,13 @@ router.get("/getFinancialRequests", async (req, res) => {
     const query = "SELECT * FROM financial_requests ORDER BY created_at DESC";
     const [results] = await pool.query(query);
 
-    res.status(200).json(results);
+    const requests = await Promise.all(
+      results.map(async (request) => ({
+        ...request,
+        attachment: await createSignedUrl("employee-files", request.attachment),
+      }))
+    );
+    res.status(200).json(requests);
   } catch (error) {
     console.error("Error fetching financial requests:", error);
     res.status(500).json({ error: "Failed to fetch financial requests." });
@@ -1122,30 +1028,21 @@ router.post(
     const empId = req.params.empId;
     const { request_type, date_of_request, amount, reason, repayment_terms } =
       req.body;
-    let downloadURL = null;
+    let filePath = null;
 
     try {
-      // Check if there's an attachment to upload
       if (req.file) {
-        const dateTime = giveCurrentDateTime();
-        const storageRef = ref(
-          storage,
-          `attachment/${req.file.originalname} ${dateTime}`
+        filePath = await uploadFile(
+          "employee-files",
+          `${empId}/financial-requests`,
+          req.file
         );
-        const metadata = { contentType: req.file.mimetype };
-
-        const snapshot = await uploadBytesResumable(
-          storageRef,
-          req.file.buffer,
-          metadata
-        );
-        downloadURL = await getDownloadURL(snapshot.ref);
       }
+      const attachmentURL = await createSignedUrl("employee-files", filePath);
 
-      // Insert financial request into the database
       const query = `
       INSERT INTO financial_requests (empId, request_type, date_of_request, amount, reason, repayment_terms, attachment) 
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
     `;
       await pool.query(query, [
         empId,
@@ -1154,16 +1051,23 @@ router.post(
         amount,
         reason,
         repayment_terms || null,
-        downloadURL,
+        filePath,
       ]);
 
       res.status(201).json({
         message: `${
           request_type === "loan" ? "Loan" : "Salary advance"
         } request submitted successfully.`,
-        attachmentURL: downloadURL,
+        attachmentURL,
       });
     } catch (error) {
+      if (filePath) {
+        try {
+          await removeFile("employee-files", filePath);
+        } catch (cleanupError) {
+          console.error("Could not remove unused financial attachment:", cleanupError);
+        }
+      }
       console.error(
         "Error submitting financial request or uploading attachment:",
         error
@@ -1179,19 +1083,25 @@ router.get("/getFinancialRequests/:empId", async (req, res) => {
   const { request_type } = req.query;
 
   try {
-    let query = `SELECT * FROM financial_requests WHERE empId = ?`;
+    let query = `SELECT * FROM financial_requests WHERE empId = $1`;
     const queryParams = [empId];
 
     // Optionally filter by request type
     if (request_type) {
-      query += ` AND request_type = ?`;
       queryParams.push(request_type);
+      query += ` AND request_type = $${queryParams.length}`;
     }
 
     query += ` ORDER BY created_at DESC`;
     const [results] = await pool.query(query, queryParams);
 
-    res.status(200).json(results);
+    const requests = await Promise.all(
+      results.map(async (request) => ({
+        ...request,
+        attachment: await createSignedUrl("employee-files", request.attachment),
+      }))
+    );
+    res.status(200).json(requests);
   } catch (error) {
     console.error("Error fetching financial requests:", error);
     res.status(500).json({ error: "Failed to fetch financial requests." });
@@ -1214,13 +1124,13 @@ router.put("/updateFinancialRequest/:id", async (req, res) => {
     // Build the query to update the financial request
     let query = `
       UPDATE financial_requests 
-      SET request_type = ?, 
-          date_of_request = ?, 
-          amount = ?, 
-          reason = ?, 
-          repayment_terms = ?, 
-          status = ?
-      WHERE id = ?
+      SET request_type = $1,
+          date_of_request = $2,
+          amount = $3,
+          reason = $4,
+          repayment_terms = $5,
+          status = $6
+      WHERE id = $7
     `;
 
     const queryParams = [
@@ -1264,8 +1174,8 @@ router.put("/updateFinancialRequestStatus/:id", async (req, res) => {
     // Build the query to update only the status
     const query = `
       UPDATE financial_requests 
-      SET status = ? 
-      WHERE id = ?
+      SET status = $1
+      WHERE id = $2
     `;
 
     const queryParams = [status, requestId];
@@ -1303,7 +1213,7 @@ router.post("/addCertificate/:empId", async (req, res) => {
     };
 
     const [results] = await pool.query(
-      "INSERT INTO certificates_achievements (empId, certificate_name, link, status) VALUES (?, ?, ?, ?)",
+      "INSERT INTO certificates_achievements (empId, certificate_name, link, status) VALUES ($1, $2, $3, $4)",
       [
         newCertificate.empId,
         newCertificate.certificate_name,
@@ -1328,7 +1238,7 @@ router.get("/getCertificates/:empId", async (req, res) => {
 
   try {
     const [records] = await pool.query(
-      "SELECT * FROM certificates_achievements WHERE empId = ?",
+      "SELECT * FROM certificates_achievements WHERE empId = $1",
       [empId]
     );
 
@@ -1349,7 +1259,7 @@ router.post("/addReminders/:empId", async (req, res) => {
 
   try {
     await pool.query(
-      "INSERT INTO reminders (empId, date, reminder, subject) VALUES (?, ?, ?, ?)",
+      "INSERT INTO reminders (empId, date, reminder, subject) VALUES ($1, $2, $3, $4)",
       [empId, date, reminder, subject]
     );
     res.status(201).json({ message: "Reminder added successfully" });
@@ -1365,7 +1275,7 @@ router.get("/getReminders/:empId", async (req, res) => {
 
   try {
     const [results] = await pool.query(
-      "SELECT * FROM reminders WHERE empId = ? AND date = ? AND subject = ?",
+      "SELECT * FROM reminders WHERE empId = $1 AND date = $2 AND subject = $3",
       [empId, date, subject]
     );
     res.status(200).json(results);
@@ -1381,7 +1291,7 @@ router.get("/getAllReminders/:empId", async (req, res) => {
 
   try {
     const [results] = await pool.query(
-      "SELECT * FROM reminders WHERE empId = ? AND date = ?",
+      "SELECT * FROM reminders WHERE empId = $1 AND date = $2",
       [empId, date]
     );
     res.status(200).json(results);
@@ -1432,8 +1342,8 @@ router.post("/revenue", async (req, res) => {
 
     // SQL query to insert data into the revenue table
     const query = `
-      INSERT INTO revenue_with_targets (Department, Date, \`Product Sales\`, \`Service Income\`, Discounts, \`Net Revenue\`, \`Revenue Target\`, Variance)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO revenue_with_targets ("Department", "Date", "Product Sales", "Service Income", "Discounts", "Net Revenue", "Revenue Target", "Variance")
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     `;
 
     // Execute the query using pool.query and pass the correct values
@@ -1480,13 +1390,13 @@ router.put("/revenue/:department/:date", async (req, res) => {
     const query = `
       UPDATE revenue_with_targets
       SET 
-        \`Product Sales\` = ?,
-        \`Service Income\` = ?,
-        Discounts = ?,
-        \`Net Revenue\` = ?,
-        \`Revenue Target\` = ?,
-        Variance = ?
-      WHERE Department = ? AND Date = ?
+        "Product Sales" = $1,
+        "Service Income" = $2,
+        "Discounts" = $3,
+        "Net Revenue" = $4,
+        "Revenue Target" = $5,
+        "Variance" = $6
+      WHERE "Department" = $7 AND "Date" = $8
     `;
 
     // Execute the query using pool.query
@@ -1550,8 +1460,8 @@ router.post("/profit", async (req, res) => {
 
   try {
     const query = `
-      INSERT INTO profit_table (\`Department\`, \`Date\`, \`Revenue\`, \`Cost of Goods Sold (COGS)\`, \`Operating Expenses\`, \`Gross Profit\`, \`Net Profit\`, \`Profit Margin\`)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO profit_table ("Department", "Date", "Revenue", "Cost of Goods Sold (COGS)", "Operating Expenses", "Gross Profit", "Net Profit", "Profit Margin")
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     `;
     await pool.query(query, [
       Department,
@@ -1586,14 +1496,14 @@ router.put("/profit/:department/:date", async (req, res) => {
   const query = `
     UPDATE profit_table
     SET 
-      \`Revenue\` = ?, 
-      \`Cost of Goods Sold (COGS)\` = ?, 
-      \`Operating Expenses\` = ?, 
-      \`Gross Profit\` = ?, 
-      \`Net Profit\` = ?, 
-      \`Profit Margin\` = ?
+      "Revenue" = $1,
+      "Cost of Goods Sold (COGS)" = $2,
+      "Operating Expenses" = $3,
+      "Gross Profit" = $4,
+      "Net Profit" = $5,
+      "Profit Margin" = $6
     WHERE 
-      \`Department\` = ? AND \`Date\` = ?
+      "Department" = $7 AND "Date" = $8
   `;
 
   const values = [
@@ -1647,8 +1557,8 @@ router.post("/expenses", async (req, res) => {
 
     // SQL query to insert data into the expenses_data table
     const query = `
-      INSERT INTO expenses_data (Department, Date, \`Operational Costs\`, Marketing, \`Research & Development\`, Miscellaneous)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO expenses_data ("Department", "Date", "Operational Costs", "Marketing", "Research & Development", "Miscellaneous")
+      VALUES ($1, $2, $3, $4, $5, $6)
     `;
 
     // Execute the query using pool.query and pass the correct values
@@ -1690,11 +1600,11 @@ router.put("/expenses/:department/:date", async (req, res) => {
     const query = `
       UPDATE expenses_data
       SET 
-        \`Operational Costs\` = ?,
-        Marketing = ?,
-        \`Research & Development\` = ?,
-        Miscellaneous = ?
-      WHERE Department = ? AND Date = ?
+        "Operational Costs" = $1,
+        "Marketing" = $2,
+        "Research & Development" = $3,
+        "Miscellaneous" = $4
+      WHERE "Department" = $5 AND "Date" = $6
     `;
 
     // Execute the query using pool.query
@@ -1736,19 +1646,19 @@ router.get("/total-revenue/last-quarter", async (req, res) => {
     // Query to fetch the total revenue sum (last 3 months or all data if none in 3 months)
     const query = `
       SELECT 
-        SUM(\`Product Sales\` + \`Service Income\` - Discounts) AS totalRevenue
+        SUM("Product Sales" + "Service Income" - "Discounts") AS "totalRevenue"
       FROM 
         revenue_with_targets
       WHERE 
-        Date >= (
+        "Date" >= (
           CASE 
             WHEN EXISTS (
               SELECT 1 
               FROM revenue_with_targets 
-              WHERE Date >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
+              WHERE "Date" >= CURRENT_DATE - INTERVAL '3 months'
             ) 
-            THEN DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
-            ELSE '0000-01-01' -- Include all data if no recent data exists
+            THEN CURRENT_DATE - INTERVAL '3 months'
+            ELSE DATE '0001-01-01'
           END
         )
     `;
@@ -1777,12 +1687,12 @@ router.get("/total-revenue/last-quarter", async (req, res) => {
 router.get("/avg-profit-margin", async (req, res) => {
   try {
     const query = `
-      SELECT Department, 
-             AVG(\`Profit Margin\`) AS avg_profit_margin
+      SELECT "Department",
+             AVG("Profit Margin") AS avg_profit_margin
       FROM profit_table 
-      WHERE Date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01') 
-            AND Date < DATE_FORMAT(CURDATE(), '%Y-%m-01')
-      GROUP BY Department
+      WHERE "Date" >= date_trunc('month', CURRENT_DATE) - INTERVAL '1 month'
+        AND "Date" < date_trunc('month', CURRENT_DATE)
+      GROUP BY "Department"
     `;
 
     // Execute the query and get the results
@@ -1810,21 +1720,6 @@ router.get("/avg-profit-margin", async (req, res) => {
     });
   }
 });
-
-const uploadCvToFirebase = async (file) => {
-  if (!file) return null;
-
-  const dateTime = giveCurrentDateTime();
-  const storageRef = ref(storage, `resumes/${file.originalname} ${dateTime}`);
-  const metadata = { contentType: file.mimetype };
-
-  const snapshot = await uploadBytesResumable(
-    storageRef,
-    file.buffer,
-    metadata
-  );
-  return await getDownloadURL(snapshot.ref);
-};
 
 // Nodemailer Example - Send Notification Email
 router.post("/sendEmail", async (req, res) => {

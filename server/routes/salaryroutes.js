@@ -13,8 +13,10 @@ router.post("/salaries", async (req, res) => {
   try {
     const query = `
       INSERT INTO salary_details (department, designation, basic_salary) 
-      VALUES (?, ?, ?)
-      ON DUPLICATE KEY UPDATE basic_salary = VALUES(basic_salary)`;
+      VALUES ($1, $2, $3)
+      ON CONFLICT (department, designation)
+      DO UPDATE SET basic_salary = EXCLUDED.basic_salary
+      RETURNING id`;
 
     const [results] = await pool.query(query, [
       department,
@@ -50,7 +52,7 @@ router.get("/salaries", async (req, res) => {
 router.get("/salaries/:id", async (req, res) => {
   const { id } = req.params;
   try {
-    const query = "SELECT * FROM salary_details WHERE id = ?";
+    const query = "SELECT * FROM salary_details WHERE id = $1";
     const [results] = await pool.query(query, [id]);
 
     if (results.length === 0) {
@@ -74,7 +76,7 @@ router.put("/salaries/:id", async (req, res) => {
 
   try {
     const query =
-      "UPDATE salary_details SET department = ?, designation = ?, basic_salary = ? WHERE id = ?";
+      "UPDATE salary_details SET department = $1, designation = $2, basic_salary = $3 WHERE id = $4";
     const [results] = await pool.query(query, [
       department,
       designation,
@@ -97,7 +99,7 @@ router.delete("/salaries/:id", async (req, res) => {
   const { id } = req.params;
 
   try {
-    const query = "DELETE FROM salary_details WHERE id = ?";
+    const query = "DELETE FROM salary_details WHERE id = $1";
     const [results] = await pool.query(query, [id]);
 
     if (results.affectedRows === 0) {
@@ -112,7 +114,7 @@ router.delete("/salaries/:id", async (req, res) => {
 router.post("/loans", async (req, res) => {
   try {
     const { loantype, about } = req.body;
-    const query = "INSERT INTO loans (loantype, about) VALUES (?, ?)";
+    const query = "INSERT INTO loans (loantype, about) VALUES ($1, $2)";
     const [result] = await pool.query(query, [loantype, about]);
     res.status(201).json({ id: result.insertId, loantype, about });
   } catch (err) {
@@ -137,7 +139,7 @@ router.get("/loans", async (req, res) => {
 router.get("/loans/:id", async (req, res) => {
   try {
     const loanId = req.params.id;
-    const query = "SELECT * FROM loans WHERE id = ?";
+    const query = "SELECT * FROM loans WHERE id = $1";
     const [results] = await pool.query(query, [loanId]);
 
     if (results.length === 0) {
@@ -156,7 +158,7 @@ router.put("/loans/:id", async (req, res) => {
     const loanId = req.params.id;
     const { loantype, about } = req.body; // 'about' will be a JSON string
 
-    const query = "UPDATE loans SET loantype = ?, about = ? WHERE id = ?";
+    const query = "UPDATE loans SET loantype = $1, about = $2 WHERE id = $3";
     const [result] = await pool.query(query, [loantype, about, loanId]);
 
     if (result.affectedRows === 0) {
@@ -175,7 +177,7 @@ router.delete("/loans/:id", async (req, res) => {
   try {
     const loanId = req.params.id;
 
-    const query = "DELETE FROM loans WHERE id = ?";
+    const query = "DELETE FROM loans WHERE id = $1";
     const [result] = await pool.query(query, [loanId]);
 
     if (result.affectedRows === 0) {
@@ -189,7 +191,7 @@ router.delete("/loans/:id", async (req, res) => {
   }
 });
 
-router.post("/insertSalary", (req, res) => {
+router.post("/insertSalary", async (req, res) => {
   const { empId, department, designation } = req.body;
 
   // Ensure all required data is provided
@@ -212,20 +214,17 @@ router.post("/insertSalary", (req, res) => {
   // SQL query to update the basic_salary in the workdetails table
   const query = `
     UPDATE workdetails
-    SET basic_salary = ?
-    WHERE empId = ?
+    SET basic_salary = $1
+    WHERE empId = $2
   `;
 
-  // Use the pool to execute the query
-  pool.execute(query, [basicSalary, empId], (err, results) => {
-    if (err) {
-      console.error("Error updating salary:", err);
-      return res.status(500).json({ error: "Failed to update salary" });
-    }
-
-    // Return success response
+  try {
+    const [results] = await pool.query(query, [basicSalary, empId]);
     res.status(200).json({ message: "Salary updated successfully", results });
-  });
+  } catch (error) {
+    console.error("Error updating salary:", error);
+    res.status(500).json({ error: "Failed to update salary" });
+  }
 });
 
 // In your backend (e.g., workdetailsRoutes.js or in the same route file)
@@ -236,8 +235,8 @@ router.put("/workdetails/updateSalaryByDeptAndDesig", async (req, res) => {
   try {
     const query = `
       UPDATE workdetails
-      SET basic_salary = ?
-      WHERE department = ? AND designation = ?
+      SET basic_salary = $1
+      WHERE department = $2 AND designation = $3
     `;
     await pool.query(query, [salary, department, designation]);
     res.status(200).send("Workdetails table updated successfully");
@@ -270,7 +269,8 @@ const generateMonthlySalaries = async () => {
       // Insert the new salary record
       await pool.query(
         `INSERT INTO salary (empId, date, total_days_worked, total_hours_worked, earnings, deductions) 
-         VALUES (?, CURDATE(), 0, 0, ?, ?)`,
+         VALUES ($1, CURRENT_DATE, 0, 0, $2::jsonb, $3::jsonb)
+         ON CONFLICT (empId, date) DO NOTHING`,
         [empId, JSON.stringify(earnings), JSON.stringify({})] // Empty deductions
       );
     }

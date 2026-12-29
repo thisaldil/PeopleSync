@@ -67,6 +67,7 @@ import DecitionSupport from "./pages/CEOpages/DecitionSupport";
 //auth routes
 import ProtectedRoute from "./pages/auth/ProtectedRoute";
 import Login from "./pages/auth/Login";
+import ResetPassword from "./pages/auth/ResetPassword";
 import Offers from "./pages/subPages/Offers";
 import Onboarding from "./pages/subPages/Onboarding";
 import PreApprovals from "./pages/HRpages/PreApprovals";
@@ -76,7 +77,8 @@ import NotFound from "./components/NotFound.jsx";
 
 const App = () => {
   const location = useLocation();
-  const isLoginPage = location.pathname === "/";
+  const isLoginPage =
+    location.pathname === "/" || location.pathname === "/reset-password";
 
   return (
     <div className="flex h-screen">
@@ -92,6 +94,7 @@ const App = () => {
 
             {/* Public Route */}
             <Route path="/" element={<Login />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Protected Routes */}
             <Route

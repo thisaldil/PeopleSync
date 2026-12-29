@@ -7,14 +7,12 @@ import {
   FaTrash,
 } from "react-icons/fa";
 import ProfilePicture from "./subComponents/ProfilePicture";
-import { db } from "../firebase";
-import { ref, set, push, onValue, remove } from "firebase/database";
+import supabase from "../supabase";
 import {
-  getStorage,
-  ref as storageRef,
-  uploadBytes,
-  getDownloadURL,
-} from "firebase/storage";
+  createRoom,
+  signRoomFile,
+  uploadRoomFile,
+} from "../services/supabaseRooms";
 import ChatMembersModel from "../pages/TeamLeaderPages/ChatMembersModel";
 import axios from "axios";
 
@@ -45,58 +43,118 @@ const Communication = () => {
   }, []);
 
   useEffect(() => {
-    const chatsRef = ref(db, "chats/");
-    const unsubscribe = onValue(chatsRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        const loadedChats = Object.entries(data)
-          .map(([key, value]) => ({
-            chatId: key,
-            timestamp: value.timestamp || Date.now(),
-            participants: value.members || [],
-          }))
-          .filter((chat) => {
-            return chat.participants.includes(selectedUser);
-          })
-          .sort((a, b) => b.timestamp - a.timestamp);
-        setChats(loadedChats);
-        if (loadedChats.length > 0 && !currentChatId) {
-          setCurrentChatId(loadedChats[0].chatId);
+    if (!selectedUser) return undefined;
+
+    let active = true;
+    const loadChats = async () => {
+      const { data: memberships, error: membershipError } = await supabase
+        .from("chatmembers")
+        .select("chatid")
+        .eq("empid", selectedUser);
+      if (membershipError) throw membershipError;
+
+      const chatIds = memberships.map((member) => member.chatid);
+      if (chatIds.length === 0) {
+        if (active) {
+          setChats([]);
+          setCurrentChatId(null);
         }
+        return;
       }
-    });
-    return () => unsubscribe();
+
+      const { data, error } = await supabase
+        .from("chats")
+        .select("id, title, created_at")
+        .in("id", chatIds)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      if (!active) return;
+
+      const loadedChats = data.map((chat) => ({
+        chatId: chat.id,
+        title: chat.title,
+        timestamp: new Date(chat.created_at).getTime(),
+      }));
+      setChats(loadedChats);
+      if (!loadedChats.some((chat) => chat.chatId === currentChatId)) {
+        setCurrentChatId(loadedChats[0]?.chatId || null);
+      }
+    };
+
+    loadChats().catch((error) => console.error("Error loading chats:", error));
+    const channel = supabase
+      .channel(`chat-list:${selectedUser}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "chatmembers", filter: `empid=eq.${selectedUser}` },
+        () => loadChats().catch((error) => console.error("Error refreshing chats:", error))
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "chats" },
+        () => loadChats().catch((error) => console.error("Error refreshing chats:", error))
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
   }, [currentChatId, selectedUser]);
 
   useEffect(() => {
-    if (currentChatId) {
-      const messagesRef = ref(db, `chats/${currentChatId}/messages/`);
-      const unsubscribe = onValue(messagesRef, (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-          const loadedMessages = Object.values(data);
-          setMessages(loadedMessages);
-        } else {
-          setMessages([]);
-        }
-      });
-
-      const fetchChatMembers = async () => {
-        try {
-          const response = await axios.get(
-            `http://localhost:4000/admin/getAllMembers/${currentChatId}`
-          );
-          setChatMembers(response.data);
-        } catch (error) {
-          console.error("Error fetching chat members:", error);
-        }
-      };
-
-      fetchChatMembers();
-      return () => unsubscribe();
-    } else {
+    if (!currentChatId) {
       setMessages([]);
+      setChatMembers([]);
+      return undefined;
     }
+
+    let active = true;
+    const loadMessages = async () => {
+      const { data, error } = await supabase
+        .from("chat_messages")
+        .select("id, sender_emp_id, sender_role, content, file_url, file_name, created_at")
+        .eq("chat_id", currentChatId)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+
+      const loadedMessages = await Promise.all(
+        data.map(async (row) => ({
+          messageId: row.id,
+          sender: row.sender_emp_id,
+          role: row.sender_role || "",
+          content: row.content || "",
+          fileURL: row.file_url
+            ? await signRoomFile("chat-files", row.file_url)
+            : null,
+          fileName: row.file_name,
+          timestamp: new Date(row.created_at).getTime(),
+        }))
+      );
+      if (active) setMessages(loadedMessages);
+    };
+    const fetchChatMembers = async () => {
+      const response = await axios.get(
+        `http://localhost:4000/admin/getAllMembers/${currentChatId}`
+      );
+      if (active) setChatMembers(response.data);
+    };
+
+    loadMessages().catch((error) => console.error("Error loading messages:", error));
+    fetchChatMembers().catch((error) => console.error("Error fetching chat members:", error));
+    const channel = supabase
+      .channel(`chat-messages:${currentChatId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "chat_messages", filter: `chat_id=eq.${currentChatId}` },
+        () => loadMessages().catch((error) => console.error("Error refreshing messages:", error))
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
   }, [currentChatId]);
 
   const handleSendMessage = async () => {
@@ -105,34 +163,27 @@ const Communication = () => {
         return;
       }
 
-      const storage = getStorage();
-      let uploadedFileURL = null;
-      let uploadedFileName = null;
-
-      if (file) {
-        const fileRef = storageRef(storage, `uploads/${file.name}`);
-        const uploadResult = await uploadBytes(fileRef, file);
-        uploadedFileURL = await getDownloadURL(uploadResult.ref);
-        uploadedFileName = file.name;
-      }
-
-      const newMessage = {
-        sender: selectedUser,
-        role,
-        content: message,
-        fileURL: uploadedFileURL,
-        fileName: uploadedFileName,
-        timestamp: Date.now(),
-      };
-
       try {
-        const messagesRef = ref(db, `chats/${currentChatId}/messages/`);
-        const newMessageRef = push(messagesRef);
-        await set(newMessageRef, newMessage);
-        setMessages([
-          ...messages,
-          { ...newMessage, messageId: newMessageRef.key },
-        ]);
+        if (!currentChatId) throw new Error("Select a chat before sending a message.");
+        const filePath = file
+          ? await uploadRoomFile("chat-files", currentChatId, file)
+          : null;
+        const { error } = await supabase.from("chat_messages").insert({
+          chat_id: currentChatId,
+          sender_emp_id: selectedUser,
+          content: message.trim() || null,
+          file_url: filePath,
+          file_name: file?.name || null,
+        });
+        if (error) {
+          if (filePath) {
+            const { error: cleanupError } = await supabase.storage
+              .from("chat-files")
+              .remove([filePath]);
+            if (cleanupError) console.error("Could not remove unused chat upload:", cleanupError);
+          }
+          throw error;
+        }
         setMessage("");
         setFile(null);
         setFileName("");
@@ -158,16 +209,15 @@ const Communication = () => {
     setIsChatMembersModalOpen(false);
   };
 
-  const handleCreateChatWithMembers = async (members) => {
-    const newChatRef = push(ref(db, "chats/"));
-    const newChat = {
-      participants: [selectedUser, ...members],
-      timestamp: Date.now(),
-    };
-    await set(newChatRef, newChat);
-    setCurrentChatId(newChatRef.key);
-    setMessages([]);
-    setIsChatMembersModalOpen(false);
+  const handleCreateChatWithMembers = async ({ title, memberIds }) => {
+    try {
+      const chatId = await createRoom("chats", title, selectedUser, memberIds);
+      setCurrentChatId(chatId);
+      setMessages([]);
+      setIsChatMembersModalOpen(false);
+    } catch (error) {
+      console.error("Error creating chat:", error);
+    }
   };
 
   const handleDelete = async (chatId) => {
@@ -177,9 +227,10 @@ const Communication = () => {
 
     if (confirmDelete) {
       try {
-        const chatRef = ref(db, `chats/${chatId}`);
-        await remove(chatRef);
-        await axios.delete(`http://localhost:4000/admin/deleteChat/${chatId}`);
+        const { error } = await supabase.from("chats").delete().eq("id", chatId);
+        if (error) throw error;
+        setChats((current) => current.filter((chat) => chat.chatId !== chatId));
+        if (currentChatId === chatId) setCurrentChatId(null);
       } catch (error) {
         console.error("Error deleting chat: ", error);
         alert("Error deleting chat");
@@ -211,7 +262,7 @@ const Communication = () => {
                 currentChatId === chat.chatId ? "bg-gray-300" : "bg-gray-100"
               }`}
             >
-              <span>{chat.chatId}</span>
+              <span>{chat.title || chat.chatId}</span>
               <button onClick={() => handleDelete(chat.chatId)}>
                 <FaTrash
                   className={`my-auto ${

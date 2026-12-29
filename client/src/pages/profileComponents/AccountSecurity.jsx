@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import axios from 'axios';
+import supabase from "../../supabase";
 
 const AccountSecurity = () => {
     const [editable, setEditable] = useState(false);
-    const [resetCode, setResetCode] = useState('');
+    const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    const [email, setEmail] = useState('');
     const [error, setError] = useState(null);
     const empId = localStorage.getItem("empId");
 
@@ -16,24 +16,10 @@ const AccountSecurity = () => {
         return regex.test(password);
     };
 
-    useEffect(() => {
-        const fetchEmail = async () => {
-            try {
-                const response = await axios.get(`http://localhost:4000/employees/getEmployee/${empId}`);
-                const data = response.data.email || {};
-
-                setEmail(data);
-            } catch (err) {
-                console.log('Error fetching email:', err);
-            }
-        };
-        fetchEmail();
-    }, [empId]);
-
     const handleChange = (e) => {
         switch (e.target.name) {
-            case 'resetCode':
-                setResetCode(e.target.value);
+            case 'currentPassword':
+                setCurrentPassword(e.target.value);
                 break;
             case 'newPassword':
                 setNewPassword(e.target.value);
@@ -46,17 +32,9 @@ const AccountSecurity = () => {
         }
     };
 
-    const handleSendResetCode = async () => {
-        try {
-            const res = await axios.post("http://localhost:4000/employees/requestPasswordReset", { email });
-            if (res.status === 200) {
-                setEditable(true);
-                alert("Reset code sent successfully");
-            }
-        } catch (error) {
-            setError("Failed to send reset code. Please try again.");
-            console.log("Error sending reset code:", error);
-        }
+    const handleEditPassword = () => {
+        setError(null);
+        setEditable(true);
     };
 
     const handleSubmit = async (e) => {
@@ -74,18 +52,22 @@ const AccountSecurity = () => {
         }
 
         try {
-            const res = await axios.post("http://localhost:4000/employees/resetPassword", {
-                resetCode,
-                newPassword,
-            });
+            const validation = await axios.post(
+                `http://localhost:4000/admin/validatePassword/${empId}`,
+                { password: currentPassword }
+            );
+            if (validation.status !== 200) throw new Error("Current password is incorrect");
 
-            if (res.status === 200) {
-                setEditable(false);
-                setNewPassword('');
-                setConfirmPassword('');
-                setResetCode('');
-                alert("Password updated successfully");
-            }
+            const { error: updateError } = await supabase.auth.updateUser({
+                password: newPassword,
+            });
+            if (updateError) throw updateError;
+
+            setEditable(false);
+            setCurrentPassword('');
+            setNewPassword('');
+            setConfirmPassword('');
+            alert("Password updated successfully");
         } catch (error) {
             setError("Failed to reset password. Please try again.");
             console.log("Error resetting password:", error);
@@ -99,14 +81,14 @@ const AccountSecurity = () => {
                 <form onSubmit={handleSubmit} className="mt-4 space-y-4">
                     {error && <div className="text-red-600">{error}</div>}
                     <div>
-                        <label className="block text-sm">Reset Code</label>
+                        <label className="block text-sm">Current Password</label>
                         <input
-                            type="text"
-                            name="resetCode"
-                            value={resetCode}
+                            type="password"
+                            name="currentPassword"
+                            value={currentPassword}
                             onChange={handleChange}
                             className="mt-1 block w-full border-none rounded-md p-2"
-                            placeholder="Enter the reset code"
+                            placeholder="Enter your current password"
                             required
                         />
                     </div>
@@ -145,8 +127,9 @@ const AccountSecurity = () => {
                 </form>
             ) : (
                 <div>
-                    <button onClick={handleSendResetCode} className="mt-5 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px]">
-                        Send Reset Code
+                    {error && <div className="text-red-600">{error}</div>}
+                    <button onClick={handleEditPassword} className="mt-5 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px]">
+                        Change Password
                     </button>
                 </div>
             )}

@@ -1,24 +1,14 @@
-import { getDatabase, ref, update } from "firebase/database";
-import { initializeApp } from "firebase/app";
-
 import React, { useEffect, useState } from "react";
 import { FaUserPlus, FaUserMinus } from "react-icons/fa";
-import { firebaseConfig } from "../../firebase";
 import axios from "axios";
 
-// Initialize Firebase app
-const app = initializeApp(firebaseConfig);
-const database = getDatabase(app);
-
-const MeetingssModel = ({ onClose }) => {
+const MeetingssModel = ({ onClose, onSave }) => {
   const [employeeList, setEmployeeList] = useState([]);
   const [filteredEmployeeList, setFilteredEmployeeList] = useState([]);
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [designationFilter, setDesignationFilter] = useState("");
   const [meetingName, setmeetingName] = useState("");
   const [selectedMembers, setSelectedMembers] = useState([]);
-  const empId = localStorage.getItem("empId");
-
   // Fetch employee data
   useEffect(() => {
     const fetchData = async () => {
@@ -61,28 +51,10 @@ const MeetingssModel = ({ onClose }) => {
     );
   };
 
-  // Save selected members to Firebase
   const handleSave = async () => {
     try {
-      // const dateTimeNow = new Date().toISOString().replace(/[-:.]/g, "");
-      const meetingId = `${meetingName}`;
-      const meetingRef = ref(database, "meetings/" + meetingId);
-      const timestamp = Date.now();
-      const membersWithEmpId = [...new Set([empId, ...selectedMembers])];
-      await update(meetingRef, {
-        members: membersWithEmpId,
-        timestamp: timestamp,
-      });
-      console.log("Meeting members added successfully to Firebase!");
-      onClose();
-
-      //save member to db
-      const newMember = {
-        members: membersWithEmpId,
-        meetingId,
-      };
-
-      await axios.post(`http://localhost:4000/admin/addMMember`, newMember);
+      if (!meetingName.trim()) throw new Error("Enter a meeting name.");
+      await onSave({ title: meetingName.trim(), memberIds: selectedMembers });
     } catch (error) {
       console.error("Error adding members to meeting:", error);
     }

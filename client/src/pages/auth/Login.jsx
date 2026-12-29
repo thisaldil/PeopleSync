@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import logo from "../../images/peoplesync-logo.png";
-import axios from "axios";
 import { FaKey, FaEnvelope } from "react-icons/fa";
 import ForgotPasswordModal from "./ForgotPassword";
 import backgroundVideo from "../../videos/peoplesync-intro.mp4";
+import supabase from "../../supabase";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -18,16 +18,26 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const res = await axios.post("http://localhost:4000/auth/login", {
+      const { data, error: loginError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
+      if (loginError) throw loginError;
 
-      const { token, employeeId, email: userEmail, role } = res.data;
-      localStorage.setItem("authToken", token);
-      localStorage.setItem("empId", employeeId);
-      localStorage.setItem("email", userEmail);
-      localStorage.setItem("role", role);
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("emp_id, role")
+        .eq("id", data.user.id)
+        .single();
+      if (profileError) {
+        await supabase.auth.signOut();
+        throw profileError;
+      }
+
+      localStorage.setItem("authToken", data.session.access_token);
+      localStorage.setItem("empId", profile.emp_id);
+      localStorage.setItem("email", data.user.email);
+      localStorage.setItem("role", profile.role);
       localStorage.setItem("loginTimestamp", Date.now());
       window.location.href = "/dashboard";
     } catch (err) {

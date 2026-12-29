@@ -6,6 +6,7 @@ import axios from "axios";
 import ProfilePicture from "./subComponents/ProfilePicture";
 import ReminderIcon from "./subComponents/ReminderIcon";
 import MessageIcon from "./subComponents/MessageIcon";
+import supabase from "../supabase";
 
 const Header = () => {
   const location = useLocation();
@@ -109,11 +110,18 @@ const Header = () => {
 
   const closeModal = () => setShowSupportModal(false);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     const confirm = window.confirm("Are you sure you want to log out?");
     if (confirm) {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error("Unable to sign out:", error);
+        return;
+      }
       localStorage.removeItem("authToken");
       localStorage.removeItem("empId");
+      localStorage.removeItem("email");
+      localStorage.removeItem("role");
 
       window.location.href = "/";
     }

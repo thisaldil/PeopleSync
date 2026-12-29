@@ -6,14 +6,11 @@ const { validationResult } = require("express-validator");
 const bcrypt = require("bcrypt");
 const multer = require("multer");
 const crypto = require("crypto");
-const { initializeApp } = require("firebase/app");
 const {
-    getStorage,
-    ref,
-    getDownloadURL,
-    uploadBytesResumable,
-} = require("firebase/storage");
-const config = require("../config/firebase.config");
+    createSignedUrl,
+    removeFile,
+    uploadFile,
+} = require("../utils/supabaseStorage");
 
 //send emails
 const transporter = nodemailer.createTransport({
@@ -24,14 +21,7 @@ const transporter = nodemailer.createTransport({
     },
 });
 
-//upload profile image
-initializeApp(config.firebaseConfig);
-const storage = getStorage();
 const upload = multer({ storage: multer.memoryStorage() });
-
-function giveCurrentDateTime() {
-    return new Date().toISOString().replace(/:/g, "-");
-}
 
 // save medical claim
 router.post("/uploadMedicalClaim/:empId", upload.array("medicalClaim", 10), async (req, res) => {
@@ -43,20 +33,30 @@ router.post("/uploadMedicalClaim/:empId", upload.array("medicalClaim", 10), asyn
             return res.status(400).send("No files uploaded.");
         }
 
-        const dateTime = giveCurrentDateTime();
-        const fileUrls = [];
+        const filePaths = [];
+        try {
+            for (const file of req.files) {
+                filePaths.push(
+                    await uploadFile(
+                        "employee-files",
+                        `${empId}/medical-claims`,
+                        file
+                    )
+                );
+            }
 
-        for (const file of req.files) {
-            const storageRef = ref(storage, `medicalClaim/${file.originalname} ${dateTime}`);
-            const metadata = { contentType: file.mimetype };
-
-            const snapshot = await uploadBytesResumable(storageRef, file.buffer, metadata);
-            const downloadURL = await getDownloadURL(snapshot.ref);
-            fileUrls.push(downloadURL);
+            const insertQuery = "INSERT INTO medicalclaim (empId, claim, requestamount) VALUES ($1, $2, $3)";
+            await pool.query(insertQuery, [empId, JSON.stringify(filePaths), requestAmount]);
+        } catch (error) {
+            await Promise.all(
+                filePaths.map((filePath) =>
+                    removeFile("employee-files", filePath).catch((cleanupError) => {
+                        console.error("Could not remove unused medical claim upload:", cleanupError);
+                    })
+                )
+            );
+            throw error;
         }
-
-        const insertQuery = "INSERT INTO medicalclaim (empId, claim, requestamount) VALUES (?, ?, ?)";
-        await pool.query(insertQuery, [empId, JSON.stringify(fileUrls), requestAmount]);
 
         return res.send({
             message: "Files uploaded and medical claims saved successfully",
@@ -75,26 +75,26 @@ router.get("/getMedicalClaim/:empId", async (req, res) => {
 
     try {
         const [rows] = await pool.query(
-            "SELECT * FROM medicalclaim WHERE empId = ?",
+            'SELECT id, empid AS "empId", requestamount, claim, claimstatus, created_at FROM medicalclaim WHERE empid = $1',
             [empId]
         );
 
         if (rows.length > 0) {
-            const formattedClaims = rows.map((row) => {
-                let claim = [];
-                try {
-                    claim = JSON.parse(row.claim);
-                } catch (e) {
-                    console.error("Invalid JSON format in claim field:", e);
-                }
+            const formattedClaims = await Promise.all(rows.map(async (row) => {
+                const filePaths = Array.isArray(row.claim) ? row.claim : JSON.parse(row.claim);
+                const claim = await Promise.all(
+                    filePaths.map((filePath) =>
+                        createSignedUrl("employee-files", filePath)
+                    )
+                );
                 return {
                     id: row.id,
                     empId: row.empId,
                     requestamount: row.requestamount,
-                    claim: claim,
+                    claim,
                     claimstatus: row.claimstatus,
                 };
-            });
+            }));
 
             res.status(200).json(formattedClaims);
         } else {
@@ -111,27 +111,27 @@ router.get("/getAllMedicalClaim", async (req, res) => {
 
     try {
         const [rows] = await pool.query(
-            "SELECT * FROM medicalclaim WHERE claimstatus = ?",
+            'SELECT id, empid AS "empId", requestamount, claim, claimstatus, created_at FROM medicalclaim WHERE claimstatus = $1',
             ['Pending']
         );
 
         if (rows.length > 0) {
-            const formattedClaims = rows.map((row) => {
-                let claim = [];
-                try {
-                    claim = JSON.parse(row.claim);
-                } catch (e) {
-                    console.error("Invalid JSON format in claim field:", e);
-                }
+            const formattedClaims = await Promise.all(rows.map(async (row) => {
+                const filePaths = Array.isArray(row.claim) ? row.claim : JSON.parse(row.claim);
+                const claim = await Promise.all(
+                    filePaths.map((filePath) =>
+                        createSignedUrl("employee-files", filePath)
+                    )
+                );
                 return {
                     id: row.id,
                     empId: row.empId,
                     requestamount: row.requestamount,
-                    claim: claim,
+                    claim,
                     claimstatus: row.claimstatus,
                     created_at: row.created_at,
                 };
-            });
+            }));
 
             res.status(200).json(formattedClaims);
         } else {
@@ -151,9 +151,9 @@ router.put("/updateClaimAmount", async (req, res) => {
         const [existingRow] = await pool.query("SELECT COUNT(*) AS count FROM claimamount");
 
         if (existingRow[0].count > 0) {
-            await pool.query("UPDATE claimamount SET maxamount = ?", [maxamount]);
+            await pool.query("UPDATE claimamount SET maxamount = $1", [maxamount]);
         } else {
-            await pool.query("INSERT INTO claimamount (maxamount) VALUES (?)", [maxamount]);
+            await pool.query("INSERT INTO claimamount (maxamount) VALUES ($1)", [maxamount]);
         }
 
         res.status(200).json({ message: "Max claim amount updated/added successfully" });
@@ -172,7 +172,7 @@ router.get("/getClaimSummary/:empId", async (req, res) => {
         );
 
         const [spentAmountResult] = await pool.query(
-            `SELECT SUM(requestamount) AS totalSpent FROM medicalclaim WHERE empId = ? AND claimstatus = ?`,
+            `SELECT SUM(requestamount) AS totalSpent FROM medicalclaim WHERE empId = $1 AND claimstatus = $2`,
             [empId, 'Accepted']
         );
 
@@ -191,7 +191,7 @@ router.get("/getAllClaimSummary", async (req, res) => {
         const [maxAmountResult] = await pool.query(`SELECT maxamount FROM claimamount`);
 
         const [spentAmountResult] = await pool.query(
-            `SELECT empId, requestamount, created_at FROM medicalclaim WHERE claimstatus = ?`,
+            `SELECT empId, requestamount, created_at FROM medicalclaim WHERE claimstatus = $1`,
             ['Accepted']
         );
 
@@ -215,7 +215,7 @@ router.put("/updateClaimStatus/:claimId/:claimStatus", async (req, res) => {
     const { claimId, claimStatus } = req.params;
     try {
         await pool.query(
-            "UPDATE medicalclaim SET claimstatus = ? WHERE id = ?",
+            "UPDATE medicalclaim SET claimstatus = $1 WHERE id = $2",
             [claimStatus, claimId]
         );
 

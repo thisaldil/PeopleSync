@@ -278,8 +278,8 @@ const PostList = () => {
 
               {post.attachment && (
                 <div className="mt-4 flex items-start">
-                  {post.attachment.endsWith(".mp4") ||
-                    post.attachment.endsWith(".webm") ? (
+                  {post.attachment.split("?")[0].toLowerCase().endsWith(".mp4") ||
+                    post.attachment.split("?")[0].toLowerCase().endsWith(".webm") ? (
                     <video
                       controls
                       className="w-full max-w-[500px] max-h-[500px] object-contain rounded-lg"
@@ -287,7 +287,9 @@ const PostList = () => {
                       <source src={post.attachment} type="video/mp4" />
                       Your browser does not support the video tag.
                     </video>
-                  ) : post.attachment.match(/\.(jpeg|jpg|gif|png)$/) ? (
+                  ) : /\.(jpeg|jpg|gif|png)$/.test(
+                    post.attachment.split("?")[0].toLowerCase()
+                  ) ? (
                     <img
                       src={post.attachment}
                       alt="Post Attachment"

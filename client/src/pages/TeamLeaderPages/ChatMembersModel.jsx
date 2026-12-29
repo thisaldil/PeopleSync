@@ -1,24 +1,14 @@
-import { getDatabase, ref, update } from "firebase/database";
-import { initializeApp } from "firebase/app";
-
 import React, { useEffect, useState } from "react";
 import { FaUserPlus, FaUserMinus } from "react-icons/fa";
-import { firebaseConfig } from "../../firebase";
 import axios from "axios";
 
-// Initialize Firebase app
-const app = initializeApp(firebaseConfig);
-const database = getDatabase(app);
-
-const ChatMembersModel = ({ onClose }) => {
+const ChatMembersModel = ({ onClose, onSave }) => {
   const [employeeList, setEmployeeList] = useState([]);
   const [filteredEmployeeList, setFilteredEmployeeList] = useState([]);
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [designationFilter, setDesignationFilter] = useState("");
   const [chatName, setChatName] = useState("");
   const [selectedMembers, setSelectedMembers] = useState([]);
-  const empId = localStorage.getItem("empId");
-
   // Fetch employee data
   useEffect(() => {
     const fetchData = async () => {
@@ -61,28 +51,10 @@ const ChatMembersModel = ({ onClose }) => {
     );
   };
 
-  // Save selected members to Firebase
   const handleSave = async () => {
     try {
-      // const dateTimeNow = new Date().toISOString().replace(/[-:.]/g, "");
-      const chatId = `${chatName}`;
-      const chatRef = ref(database, "chats/" + chatId);
-      const timestamp = Date.now();
-      const membersWithEmpId = [...new Set([empId, ...selectedMembers])];
-      await update(chatRef, {
-        members: membersWithEmpId,
-        timestamp: timestamp,
-      });
-      console.log("Chat members added successfully to Firebase!");
-      onClose();
-
-      //save member to db
-      const newMember = {
-        members: membersWithEmpId,
-        chatId,
-      };
-
-      await axios.post(`http://localhost:4000/admin/addMember`, newMember);
+      if (!chatName.trim()) throw new Error("Enter a chat name.");
+      await onSave({ title: chatName.trim(), memberIds: selectedMembers });
     } catch (error) {
       console.error("Error adding members to chat:", error);
     }

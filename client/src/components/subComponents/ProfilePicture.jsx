@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import defaultAvatar from '../../images/avatar.png';
 
-const ProfilePicture = () => {
+const ProfilePicture = ({ refreshKey }) => {
     const [avatar, setAvatar] = useState(defaultAvatar);
     const empId = localStorage.getItem("empId");
 
@@ -19,7 +19,7 @@ const ProfilePicture = () => {
         };
 
         fetchProfilePic();
-    }, [empId]);
+    }, [empId, refreshKey]);
 
     return (
         <div className='relative max-w-40 max-h-40'>

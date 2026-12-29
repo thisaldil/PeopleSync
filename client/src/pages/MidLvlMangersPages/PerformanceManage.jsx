@@ -1,17 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { FaEnvelope, FaDownload } from "react-icons/fa";
-import { getDatabase, ref, update } from "firebase/database";
-import { initializeApp } from "firebase/app";
-import { firebaseConfig } from "../../firebase";
+import { createRoom } from "../../services/supabaseRooms";
 import { useNavigate } from "react-router-dom";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import logo from "../../images/peoplesync-logo.png";
 import { Line, Bar } from "react-chartjs-2";
-
-const app = initializeApp(firebaseConfig);
-const database = getDatabase(app);
 
 const PerformanceManage = () => {
   const empId = localStorage.getItem("empId");
@@ -84,19 +79,10 @@ const PerformanceManage = () => {
   const handleSave = async (record) => {
     setLoading(true);
     try {
-      const chatId = `${record.teamName}`;
-      const chatRef = ref(database, "chats/" + chatId);
-      const timestamp = Date.now();
-      const membersWithEmpId = [...new Set([empId, record.creatorEmpId])];
-      await update(chatRef, {
-        members: membersWithEmpId,
-        timestamp,
-      });
-      await axios.post(`http://localhost:4000/admin/addMember`, {
-        members: membersWithEmpId,
-        chatId,
-      });
+      await createRoom("chats", record.teamName, empId, [record.creatorEmpId]);
       navigate("/communication");
+    } catch (error) {
+      console.error("Error creating team chat:", error);
     } finally {
       setLoading(false);
     }
