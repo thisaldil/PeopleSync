@@ -114,7 +114,7 @@ const AcceptMedicalClaims = () => {
                                                     href={link}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="inline-flex justify-center items-center text-orange-500 hover:text-orange-700 mx-1"
+                                                    className="inline-flex justify-center items-center text-cyan-700 hover:text-blue-900 mx-1"
                                                 >
                                                     <FaLink size={20} />
                                                 </a>

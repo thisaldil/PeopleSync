@@ -307,7 +307,7 @@ const MainPage = () => {
               <div className="text-center mt-6">
                 <button
                   onClick={generatePDF}
-                  className="inline-block bg-orange-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-orange-600 transition-all duration-300"
+                  className="inline-block brand-gradient text-white px-6 py-2 rounded-lg font-semibold brand-gradient-hover transition-all duration-300"
                 >
                   Download Loan Details (PDF)
                 </button>

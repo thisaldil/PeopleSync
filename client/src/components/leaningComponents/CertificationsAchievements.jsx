@@ -78,7 +78,7 @@ const CertificationsAchievements = () => {
 
       {/* Ongoing Certifications */}
       <h3 className="font-semibold my-2">Ongoing Certifications</h3>
-      <ul className="list-disc list-inside ml-5 mb-4 bg-orange-100 p-2 rounded">
+      <ul className="list-disc list-inside ml-5 mb-4 bg-cyan-50 p-2 rounded">
         {certificatesList.filter((certificate) => certificate.status !== "Completed").length > 0 ? (
           certificatesList
             .filter((certificate) => certificate.status !== "Completed")
@@ -161,7 +161,7 @@ const CertificationsAchievements = () => {
           </select>
           <button
             type="submit"
-            className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition duration-300"
+            className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-lg transition duration-300"
           >
             Add Certification
           </button>

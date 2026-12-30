@@ -8,6 +8,8 @@
    database connection string server-only. PostgreSQL TLS verification uses
    the Supabase root CA at `server/certs/prod-ca-2021.crt`; deploy that public
    certificate with the backend and refresh it if Supabase rotates its root.
+   The additive service-role grants migration allows the server-only role to
+   read and create profile rows for authentication and account provisioning.
 3. Review migration history and the existing schema before applying anything.
    The initial schema migration creates policies and triggers without rerun
    guards, so do not execute it again if it was already applied or partially

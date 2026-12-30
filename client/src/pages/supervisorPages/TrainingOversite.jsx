@@ -94,7 +94,7 @@ const TrainingOversite = () => {
       <div className="mb-4 flex justify-between">
         <button
           onClick={handleNewTraining}
-          className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition duration-300"
+          className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-lg transition duration-300"
         >
           Add New Training
         </button>
@@ -164,7 +164,7 @@ const TrainingOversite = () => {
                 <td className="border-b px-4 py-2">{formatDate(history.finisheddate)}</td>
               }
               <td className={`border-b px-4 py-2 font-medium ${history.status === 'Ongoing' ?
-                'text-orange-500'
+                'text-cyan-700'
                 : 'text-green-500'
                 }`}>
                 {history.status}
@@ -185,8 +185,8 @@ const TrainingOversite = () => {
                   <button
                     onClick={() => handleReminder(history.id, history.training, history.empId)}
                     className={`px-2 py-1 rounded text-white ${history.status === "Ongoing"
-                      ? "bg-orange-500 hover:bg-orange-600"
-                      : "bg-orange-300 cursor-not-allowed"
+                      ? "brand-gradient brand-gradient-hover"
+                      : "bg-cyan-100 cursor-not-allowed"
                       }`} disabled={history.status === "Completed"}
                   >
                     Send an Reminder

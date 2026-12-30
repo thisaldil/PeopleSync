@@ -38,7 +38,7 @@ const PerformanceMetrics = () => {
         fetchPerformance();
     }, []);
 
-    const rateColor = rate < 50 ? 'text-red-600' : rate <= 75 ? 'text-orange-500' : 'text-green-500';
+    const rateColor = rate < 50 ? 'text-red-600' : rate <= 75 ? 'text-cyan-700' : 'text-green-500';
 
     return (
         <div className="card bg-gradient-to-r from-purple-500 to-purple-300 text-black rounded-lg p-5 transition-shadow duration-300 hover:shadow-lg">

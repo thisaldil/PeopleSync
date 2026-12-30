@@ -112,7 +112,7 @@ const DecitionSupport = () => {
           </div>
         </div>
         <table className="mt-5 min-w-full bg-white rounded-lg shadow-lg border border-gray-300">
-          <thead className="bg-orange-500 text-white">
+          <thead className="brand-gradient text-white">
             <tr>
               <th className="border border-gray-300 px-4 py-2">Goal</th>
               <th className="border border-gray-300 px-4 py-2">Description</th>

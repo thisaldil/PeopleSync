@@ -122,7 +122,7 @@ const PayRollAssitance = () => {
 
                 <button
                     type="submit"
-                    className="w-32 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px] mt-4"
+                    className="w-32 brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px] mt-4"
                 >
                     Submit
                 </button>

@@ -62,7 +62,7 @@ const ReminderPage = () => {
                 />
                 <button
                     onClick={handleAddReminder}
-                    className="bg-orange-500 hover:bg-orange-600 text-white rounded-lg px-5 w-40"
+                    className="brand-gradient brand-gradient-hover text-white rounded-lg px-5 w-40"
                 >
                     Add Reminder
                 </button>

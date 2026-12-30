@@ -133,7 +133,7 @@ const EmployeeRelationships = () => {
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40">
           <div className="bg-white w-full max-w-lg rounded-lg shadow-lg overflow-hidden">
             {/* Modal Header */}
-            <div className="bg-orange-500 text-white p-4 flex justify-between items-center">
+            <div className="brand-gradient text-white p-4 flex justify-between items-center">
               <h2 className="text-lg font-semibold">
                 Employee Details: {personalDetails.name}
               </h2>

@@ -62,7 +62,7 @@ const Profile = () => {
                         onMouseEnter={() => setIsHovered(true)}
                         onMouseLeave={() => setIsHovered(false)}
                     >
-                        <div className="w-40 h-40 rounded-full overflow-hidden border-4 border-orange-500 flex items-center justify-center">
+                        <div className="w-40 h-40 rounded-full overflow-hidden border-4 border-cyan-600 flex items-center justify-center">
                             <div className="w-full h-full items-center justify-center">
                                 <ProfilePicture refreshKey={shouldFetchAvatar} />
                             </div>
@@ -106,25 +106,25 @@ const Profile = () => {
                     <div className="flex space-x-6 mt-4">
                         <button
                             onClick={() => handleSectionToggle('account')}
-                            className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'account' ? 'bg-orange-500 text-white' : ''}`}
+                            className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'account' ? 'brand-gradient text-white' : ''}`}
                         >
                             Account Security
                         </button>
                         <button
                             onClick={() => handleSectionToggle('work')}
-                            className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'work' ? 'bg-orange-500 text-white' : ''}`}
+                            className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'work' ? 'brand-gradient text-white' : ''}`}
                         >
                             Work Information
                         </button>
                         <button
                             onClick={() => handleSectionToggle('resume')}
-                            className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'resume' ? 'bg-orange-500 text-white' : ''}`}
+                            className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'resume' ? 'brand-gradient text-white' : ''}`}
                         >
                             Resume
                         </button>
                         <button
                             onClick={() => handleSectionToggle('personal')}
-                            className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'personal' ? 'bg-orange-500 text-white' : ''}`}
+                            className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'personal' ? 'brand-gradient text-white' : ''}`}
                         >
                             Personal Details
                         </button>

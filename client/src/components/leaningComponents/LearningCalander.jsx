@@ -77,7 +77,7 @@ const LearningCalendar = () => {
                 />
                 <button
                     onClick={handleAddReminder}
-                    className="bg-orange-500 hover:bg-orange-600 text-white rounded-lg px-2"
+                    className="brand-gradient brand-gradient-hover text-white rounded-lg px-2"
                 >
                     Add Reminder
                 </button>

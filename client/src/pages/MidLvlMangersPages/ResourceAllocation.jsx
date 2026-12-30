@@ -125,7 +125,7 @@ const ResourceAllocation = () => {
       <div className="mb-4 flex justify-between">
         <button
           onClick={handleNewResourse}
-          className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition duration-300"
+          className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-lg transition duration-300"
         >
           Add New Resource
         </button>
@@ -210,7 +210,7 @@ const ResourceAllocation = () => {
               <td className="border-b px-4 py-2">{formatDate(history.returneddate)}</td>
               <td className={`border-b px-4 py-2 font-medium ${formatDate(history.returneddate) < today
                 ? "text-red-600"
-                : "text-orange-600"
+                : "text-blue-800"
                 }`}>
                 {formatDate(history.returneddate) < today ? "Delayed" : history.status}
               </td>

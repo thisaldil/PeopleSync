@@ -95,7 +95,7 @@ const ComplianceTrack = () => {
             onClick={() => handleComplianceChange(complianceType)}
             className={`px-4 py-2 mx-2 rounded-lg ${
               selectedComplianceType === complianceType
-                ? "bg-orange-500 text-white"
+                ? "brand-gradient text-white"
                 : "bg-white text-gray-800 border border-gray-300"
             }`}
           >
@@ -177,7 +177,7 @@ const ComplianceTrack = () => {
       <div className="bg-white p-4 rounded-lg shadow-md">
         <h3 className="text-xl font-semibold mb-4">Compliance Deadlines</h3>
         <table className="min-w-full bg-white rounded-lg border border-gray-300">
-          <thead className="bg-orange-500 text-white">
+          <thead className="brand-gradient text-white">
             <tr>
               <th className="border border-gray-300 px-4 py-2">Task</th>
               <th className="border border-gray-300 px-4 py-2">Due Date</th>

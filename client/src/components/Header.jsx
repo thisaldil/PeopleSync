@@ -149,7 +149,7 @@ const Header = () => {
   }, [isDropdownOpen]);
 
   return (
-    <div className="z-0 header w-full h-auto px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-400 flex items-center justify-between">
+    <div className="z-0 header w-full h-auto px-4 py-2 brand-gradient flex items-center justify-between">
       <div className="text-white ml-16">{getPageTitle()}</div>
 
       <div className="flex-grow flex justify-end gap-5 items-center pr-5">
@@ -167,7 +167,7 @@ const Header = () => {
         </div>
         <span className="text-white">{empName.name}</span>
         <FaAngleDown
-          className="text-white hover:text-orange-300"
+          className="text-white hover:text-cyan-200"
           size={20}
         />
 
@@ -175,19 +175,19 @@ const Header = () => {
           <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg backdrop-blur-md">
             <ul className="py-2">
               <Link to="/profile">
-                <li className="px-4 py-2 hover:bg-orange-100 cursor-pointer">
+                <li className="px-4 py-2 hover:bg-cyan-50 cursor-pointer">
                   Profile
                 </li>
               </Link>
               <li
                 onClick={handleLogout}
-                className="px-4 py-2 hover:bg-orange-100 cursor-pointer"
+                className="px-4 py-2 hover:bg-cyan-50 cursor-pointer"
               >
                 Logout
               </li>
               <li
                 onClick={() => setShowSupportModal(true)}
-                className="px-4 py-2 hover:bg-orange-100 cursor-pointer"
+                className="px-4 py-2 hover:bg-cyan-50 cursor-pointer"
               >
                 Support
               </li>

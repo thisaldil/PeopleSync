@@ -172,7 +172,7 @@ const PostList = () => {
           <div className="mb-6">
             <button
               onClick={() => setShowPostForm(!showPostForm)}
-              className="bg-orange-500 text-white px-6 py-3 rounded-lg text-lg font-semibold transition-all duration-300 hover:bg-blue-400"
+              className="brand-gradient text-white px-6 py-3 rounded-lg text-lg font-semibold transition-all duration-300 hover:bg-blue-400"
             >
               {showPostForm ? "Cancel" : "Create Post"}
             </button>

@@ -167,12 +167,12 @@ const Resume = () => {
                 e.stopPropagation(); // Prevent triggering the edit click when deleting
                 handleDeleteExperience(exp.id); // Pass the experience ID to delete
               }}
-              className="absolute top-4 right-4 text-orange-500 hover:text-orange-600">
+              className="absolute top-4 right-4 text-cyan-700 hover:text-blue-800">
               <FaTrash size={20} />
             </button>
           </div>
         ))}
-        <button onClick={() => setIsAddingExperience(true)} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px] transition-all">
+        <button onClick={() => setIsAddingExperience(true)} className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px] transition-all">
           Add Experience
         </button>
       </div>
@@ -195,12 +195,12 @@ const Resume = () => {
                 e.stopPropagation(); // Prevent triggering the edit click when deleting
                 handleDeleteEducation(edu.id); // Pass the experience ID to delete
               }}
-              className="absolute top-4 right-4 text-orange-500 hover:text-orange-600">
+              className="absolute top-4 right-4 text-cyan-700 hover:text-blue-800">
               <FaTrash size={20} />
             </button>
           </div>
         ))}
-        <button onClick={() => setIsAddingEducation(true)} className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px] transition-all">
+        <button onClick={() => setIsAddingEducation(true)} className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px] transition-all">
           Add Education
         </button>
       </div>
@@ -308,7 +308,7 @@ const ExperienceForm = ({ data, setData, onSubmit, isEdit, isCurrent, handleTogg
 
       <button 
         onClick={onSubmit} 
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px] transition-all"
+        className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px] transition-all"
       >
         {isEdit ? 'Update' : 'Add'}
       </button>
@@ -362,7 +362,7 @@ const EducationForm = ({ data, setData, onSubmit, isEdit, isCurrent, handleToggl
 
       <button 
         onClick={onSubmit} 
-        className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px] transition-all"
+        className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px] transition-all"
       >
         {isEdit ? 'Update' : 'Add'}
       </button>

@@ -183,7 +183,7 @@ const NewTrainingAllocation = ({ selectedTraining, selectedTrainingWeight, onClo
                     </div>
                 </div>
                 <div className="flex justify-start mt-6 space-x-4">
-                    <button onClick={handleSave} className="px-4 py-2 bg-orange-500 text-white rounded-lg">
+                    <button onClick={handleSave} className="px-4 py-2 brand-gradient text-white rounded-lg">
                         Save
                     </button>
                     <button onClick={onClose} className="px-4 py-2 text-gray-500 hover:underline">

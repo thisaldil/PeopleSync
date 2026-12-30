@@ -91,7 +91,7 @@ const Payslip = () => {
                 <button
                     onClick={() => handleDownload(filteredPayslips[0])}
                     disabled={filteredPayslips.length === 0}
-                    className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px] disabled:bg-orange-300"
+                    className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px] disabled:bg-cyan-100"
                 >
                     Download
                 </button>

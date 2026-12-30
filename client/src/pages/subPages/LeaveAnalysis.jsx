@@ -33,8 +33,8 @@ const LeaveAnalysis = () => {
       {
         label: 'Total Days',
         data: totalDays,
-        backgroundColor: '#fa7c10',
-        borderColor: '#fa7c10',
+        backgroundColor: '#0e7490',
+        borderColor: '#0e7490',
         borderWidth: 1,
       },
     ],
@@ -47,7 +47,7 @@ const LeaveAnalysis = () => {
         label: 'Total Leaves',
         data: totalLeaves,
         backgroundColor: [
-          '#fa7c10',    // Orange
+          '#0e7490',    // Cyan
           'rgba(54, 162, 235)',   // Blue
           'rgba(75, 192, 192)',   // Green
           'rgba(255, 99, 132)',   // Red

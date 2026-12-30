@@ -17,9 +17,9 @@ const TeamLeaderSidebar = ({ isCollapsed }) => {
       <NavLink
         to="/team-management"
         className={({ isActive }) =>
-          `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${
+          `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${
             isActive
-              ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+              ? "brand-gradient text-white"
               : ""
           }`
         }
@@ -31,9 +31,9 @@ const TeamLeaderSidebar = ({ isCollapsed }) => {
       <NavLink
         to="/reporting"
         className={({ isActive }) =>
-          `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${
+          `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${
             isActive
-              ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+              ? "brand-gradient text-white"
               : ""
           }`
         }
@@ -48,9 +48,9 @@ const TeamLeaderSidebar = ({ isCollapsed }) => {
       <NavLink
         to="/communication"
         className={({ isActive }) =>
-          `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${
+          `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${
             isActive
-              ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+              ? "brand-gradient text-white"
               : ""
           }`
         }

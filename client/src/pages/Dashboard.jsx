@@ -86,11 +86,11 @@ const Dashboard = () => {
         <div className="cards col-span-1 bg-white rounded-lg  p-4 h-full">
           <h2 className="text-lg font-semibold mb-4">Time at Work</h2>
           <div className="flex items-center space-x-3 mb-5">
-            <div className="w-10 justify-center rounded-full border border-orange-500">
+            <div className="w-10 justify-center rounded-full border border-cyan-600">
               <ProfilePicture />
             </div>
             <div className="flex-1">
-              <p className="text-orange-600 font-semibold">{punchedStatus}</p>
+              <p className="text-blue-800 font-semibold">{punchedStatus}</p>
               <p className="text-sm">{punchInTime || "Not Punched In Yet"}</p>
               <p className="text-sm">{punchOutTime || "Not Punched Out Yet"}</p>
             </div>
@@ -109,28 +109,28 @@ const Dashboard = () => {
       <div className=" cards col-span-1 bg-white rounded-lg  p-4">
         <h2 className="text-lg font-semibold mb-4">Quick Launch</h2>
         <div className="grid grid-cols-2 gap-4 text-center">
-          <div className="flex flex-col items-center justify-center p-4 bg-gray-100 rounded-full hover:bg-orange-400 cursor-pointer group">
+          <div className="flex flex-col items-center justify-center p-4 bg-gray-100 rounded-full brand-gradient-hover cursor-pointer group">
             <FaSignInAlt className="text-4xl text-gray-700 group-hover:text-white" />
             <p className="mt-2 text-gray-700 group-hover:text-white">
               Punch In
             </p>
           </div>
 
-          <div className="flex flex-col items-center justify-center p-4 bg-gray-100 rounded-full hover:bg-orange-400 cursor-pointer group">
+          <div className="flex flex-col items-center justify-center p-4 bg-gray-100 rounded-full brand-gradient-hover cursor-pointer group">
             <FaSignOutAlt className="text-4xl text-gray-700 group-hover:text-white" />
             <p className="mt-2 text-gray-700 group-hover:text-white">
               Punch Out
             </p>
           </div>
 
-          <div className="flex flex-col items-center justify-center p-4 bg-gray-100 rounded-full hover:bg-orange-400 cursor-pointer group">
+          <div className="flex flex-col items-center justify-center p-4 bg-gray-100 rounded-full brand-gradient-hover cursor-pointer group">
             <FaCalendarPlus className="text-4xl text-gray-700 group-hover:text-white" />
             <p className="mt-2 text-gray-700 group-hover:text-white">
               Request Leave
             </p>
           </div>
 
-          <div className="flex flex-col items-center justify-center p-4 bg-gray-100 rounded-full hover:bg-orange-400 cursor-pointer group">
+          <div className="flex flex-col items-center justify-center p-4 bg-gray-100 rounded-full brand-gradient-hover cursor-pointer group">
             <FaClipboardList className="text-4xl text-gray-700 group-hover:text-white" />
             <p className="mt-2 text-gray-700 group-hover:text-white">
               My Leaves

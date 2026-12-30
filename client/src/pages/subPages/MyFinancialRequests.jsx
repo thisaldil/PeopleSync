@@ -135,7 +135,7 @@ const MyFinancialRequests = () => {
                             href={financial.attachment}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex justify-center items-center text-orange-500 hover:text-orange-700"
+                            className="flex justify-center items-center text-cyan-700 hover:text-blue-900"
                           >
                             <FaLink size={20} />
                           </a>
@@ -216,7 +216,7 @@ const MyFinancialRequests = () => {
                         href={financial.attachment}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex justify-center items-center text-orange-500 hover:text-orange-700"
+                        className="flex justify-center items-center text-cyan-700 hover:text-blue-900"
                       >
                         <FaFile size={24} />
                       </a>

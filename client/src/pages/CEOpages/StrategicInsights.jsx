@@ -116,7 +116,7 @@ const StrategicInsights = () => {
             onClick={() => handleTimeframeChange(timeframe)}
             className={`px-4 py-2 mx-2 rounded-lg ${
               selectedTimeframe === timeframe
-                ? "bg-orange-500 text-white"
+                ? "brand-gradient text-white"
                 : "bg-white text-gray-800 border border-gray-300"
             }`}
           >
@@ -132,7 +132,7 @@ const StrategicInsights = () => {
             onClick={() => handleMetricChange(metric)}
             className={`px-4 py-2 mx-2 rounded-lg ${
               selectedMetric === metric
-                ? "bg-orange-500 text-white"
+                ? "brand-gradient text-white"
                 : "bg-white text-gray-800 border border-gray-300"
             }`}
           >

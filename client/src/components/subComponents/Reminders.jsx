@@ -72,7 +72,7 @@ const Reminders = () => {
                 <Link to={'/learn'}><div>
                     {trainingReminders.map((reminder) => (
                         <div key={reminder.id} className="flex gap-4 mt-3 p-4 bg-gray-100 rounded-xl">
-                            <FaBell size={20} color='orange' />
+                            <FaBell size={20} color='#0e7490' />
                             <span>{reminder.training}</span>
                         </div>
                     ))}

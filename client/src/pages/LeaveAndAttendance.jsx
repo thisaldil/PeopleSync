@@ -16,19 +16,19 @@ const LeaveAndAttendance = () => {
             <div className="flex space-x-6 mt-4">
                 <button
                     onClick={() => handleSectionToggle('leave')}
-                    className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'leave' ? 'bg-orange-500 text-white' : ''}`}
+                    className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'leave' ? 'brand-gradient text-white' : ''}`}
                 >
                     Leave Request
                 </button>
                 <button
                     onClick={() => handleSectionToggle('myleaves')}
-                    className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'myleaves' ? 'bg-orange-500 text-white' : ''}`}
+                    className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'myleaves' ? 'brand-gradient text-white' : ''}`}
                 >
                     My Leaves
                 </button>
                 <button
                     onClick={() => handleSectionToggle('attendance')}
-                    className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'attendance' ? 'bg-orange-500 text-white' : ''}`}
+                    className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'attendance' ? 'brand-gradient text-white' : ''}`}
                 >
                     Leave Analysis
                 </button>

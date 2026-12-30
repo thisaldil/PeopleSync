@@ -129,7 +129,7 @@ const MyLeaves = () => {
                                     <td className="py-2 px-4 border-b">{leave.description || '-'}</td>
                                     <td className="py-2 px-4 border-b">{leave.status}</td>
                                     <td className="py-2 px-4 border-b space-x-4">
-                                        <button className='text-orange-500'
+                                        <button className='text-cyan-700'
                                             onClick={() => handleDelete(leave.id)}
                                         >
                                             <FaTrash size={20} />

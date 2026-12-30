@@ -162,7 +162,7 @@ const AddWorkDetails = () => {
                             readOnly
                         />
                         <button
-                            className='bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 rounded-full'
+                            className='brand-gradient brand-gradient-hover text-white px-3 py-2 rounded-full'
                             onClick={(event) => {
                                 event.preventDefault();
                                 handleAddSuperviser();
@@ -176,7 +176,7 @@ const AddWorkDetails = () => {
                 <div className="col-span-2 flex justify-start mt-6">
                     <button
                         type="submit"
-                        className="w-32 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px]"
+                        className="w-32 brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px]"
                     >
                         Submit
                     </button>

@@ -133,8 +133,8 @@ const Budgeting = () => {
             key={department}
             onClick={() => setSelectedDepartment(department)}
             className={`px-4 py-2 rounded-lg ${selectedDepartment === department
-              ? "bg-orange-500 text-white"
-              : "bg-white text-gray-800 border border-gray-300 hover:bg-orange-100"
+              ? "brand-gradient text-white"
+              : "bg-white text-gray-800 border border-gray-300 hover:bg-cyan-50"
               }`}
           >
             {department}

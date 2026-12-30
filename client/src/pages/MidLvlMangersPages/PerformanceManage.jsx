@@ -255,7 +255,7 @@ const PerformanceManage = () => {
               </td>
               <td className="p-4 border-b">
                 <button
-                  className="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 flex items-center gap-2"
+                  className="brand-gradient text-white px-4 py-2 rounded-lg brand-gradient-hover flex items-center gap-2"
                   onClick={() => handleSave(record)}
                   disabled={loading}
                 >

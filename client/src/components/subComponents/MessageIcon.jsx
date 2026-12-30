@@ -57,7 +57,7 @@ const MessageIcon = () => {
     return (
         <div className="relative">
             <FaEnvelope
-                className="text-white cursor-pointer hover:text-orange-200"
+                className="text-white cursor-pointer hover:text-cyan-200"
                 size={20}
                 onClick={togglePopUp}
             />

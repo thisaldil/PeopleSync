@@ -64,7 +64,7 @@ const Sidebar = () => {
     >
       <button
         onClick={handleToggle}
-        className="absolute top-20 right-[-16px] bg-gradient-to-r from-orange-400 to-orange-500 text-white p-2 rounded-full shadow-md hover:bg-orange-400"
+        className="absolute top-20 right-[-16px] brand-gradient text-white p-2 rounded-full shadow-md brand-gradient-hover"
       >
         {isCollapsed ? <FaAngleRight size={20} /> : <FaAngleLeft size={20} />}
       </button>
@@ -93,8 +93,8 @@ const Sidebar = () => {
           <NavLink
             to="/executive-dashboard"
             className={({ isActive }) =>
-              `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-                ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+              `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+                ? "brand-gradient text-white"
                 : ""
               }`
             }
@@ -109,8 +109,8 @@ const Sidebar = () => {
           <NavLink
             to="/dashboard"
             className={({ isActive }) =>
-              `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-                ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+              `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+                ? "brand-gradient text-white"
                 : ""
               }`
             }
@@ -126,8 +126,8 @@ const Sidebar = () => {
         <NavLink
           to="/payroll"
           className={({ isActive }) =>
-            `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-              ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+            `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+              ? "brand-gradient text-white"
               : ""
             }`
           }
@@ -142,8 +142,8 @@ const Sidebar = () => {
         <NavLink
           to="/attendance"
           className={({ isActive }) =>
-            `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-              ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+            `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+              ? "brand-gradient text-white"
               : ""
             }`
           }
@@ -158,8 +158,8 @@ const Sidebar = () => {
         <NavLink
           to="/leave"
           className={({ isActive }) =>
-            `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-              ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+            `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+              ? "brand-gradient text-white"
               : ""
             }`
           }
@@ -175,8 +175,8 @@ const Sidebar = () => {
           <NavLink
             to="/supervisor"
             className={({ isActive }) =>
-              `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-                ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+              `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+                ? "brand-gradient text-white"
                 : ""
               }`
             }
@@ -193,8 +193,8 @@ const Sidebar = () => {
           <NavLink
             to="/learn"
             className={({ isActive }) =>
-              `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-                ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+              `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+                ? "brand-gradient text-white"
                 : ""
               }`
             }
@@ -212,8 +212,8 @@ const Sidebar = () => {
           <NavLink
             to="#"
             onClick={() => setIsRecruitmentOpen(!isRecruitmentOpen)}
-            className={`flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isRecruitmentActive
-              ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+            className={`flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isRecruitmentActive
+              ? "brand-gradient text-white"
               : ""
               }`}
           >
@@ -228,8 +228,8 @@ const Sidebar = () => {
         <NavLink
           to="/medical"
           className={({ isActive }) =>
-            `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-              ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+            `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+              ? "brand-gradient text-white"
               : ""
             }`
           }
@@ -247,8 +247,8 @@ const Sidebar = () => {
             <NavLink
               to="/offers"
               className={({ isActive }) =>
-                `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-                  ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+                `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+                  ? "brand-gradient text-white"
                   : ""
                 }`
               }
@@ -263,8 +263,8 @@ const Sidebar = () => {
             <NavLink
               to="/onboarding"
               className={({ isActive }) =>
-                `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-                  ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+                `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+                  ? "brand-gradient text-white"
                   : ""
                 }`
               }
@@ -295,8 +295,8 @@ const Sidebar = () => {
         <NavLink
           to="/newspaper"
           className={({ isActive }) =>
-            `flex items-center p-3 text-gray-600 hover:bg-orange-100 w-full rounded-r-[30px] transition-colors ${isActive
-              ? "bg-gradient-to-r from-orange-400 to-orange-500 text-white"
+            `flex items-center p-3 text-gray-600 hover:bg-cyan-50 w-full rounded-r-[30px] transition-colors ${isActive
+              ? "brand-gradient text-white"
               : ""
             }`
           }

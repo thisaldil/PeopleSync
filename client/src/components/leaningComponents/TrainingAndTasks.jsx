@@ -37,13 +37,13 @@ const TrainingAndTasks = () => {
             </div>
             <div className="mt-4">
                 <h3 className="font-semibold mb-2">Ongoing Tasks</h3>
-                <ul className="list-disc list-inside ml-5 bg-orange-100 p-2 rounded">
+                <ul className="list-disc list-inside ml-5 bg-cyan-50 p-2 rounded">
                     {training.filter((trainings) => trainings.status === "Ongoing").length > 0 ? (
                         training
                             .filter((trainings) => trainings.status === "Ongoing")
                             .slice(0, 4)
                             .map((records) => (
-                                <li key={records.id} className="text-orange-600">
+                                <li key={records.id} className="text-blue-800">
                                     {records.training}
                                 </li>
                             ))
@@ -60,7 +60,7 @@ const TrainingAndTasks = () => {
                             .filter((trainings) => trainings.status === "Completed")
                             .slice(0, 4)
                             .map((records) => (
-                                <li key={records.id} className="text-orange-600">
+                                <li key={records.id} className="text-blue-800">
                                     {records.training}
                                 </li>
                             ))

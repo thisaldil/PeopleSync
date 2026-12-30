@@ -152,7 +152,7 @@ const Support = ({ onClose }) => {
           <div className="flex justify-start space-x-4">
             <button
               type="submit"
-              className="px-4 py-2 bg-orange-500 text-white rounded-[20px]"
+              className="px-4 py-2 brand-gradient text-white rounded-[20px]"
             >
               Submit
             </button>

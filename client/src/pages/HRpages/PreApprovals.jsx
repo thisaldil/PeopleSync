@@ -211,7 +211,7 @@ const PreApprovals = () => {
         />
         <button
           type="submit"
-          className="col-span-1 sm:col-span-2 bg-orange-500 text-white p-2 rounded hover:bg-orange-600"
+          className="col-span-1 sm:col-span-2 brand-gradient text-white p-2 rounded brand-gradient-hover"
         >
           {editingId ? "Update" : "Submit"}
         </button>

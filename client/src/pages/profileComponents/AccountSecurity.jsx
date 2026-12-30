@@ -117,7 +117,7 @@ const AccountSecurity = () => {
                         />
                     </div>
                     <div className="flex justify-start space-x-2 mt-4">
-                        <button type="submit" className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px]">
+                        <button type="submit" className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px]">
                             Submit
                         </button>
                         <button type="button" onClick={() => setEditable(false)} className="text-gray-500 hover:underline">
@@ -128,7 +128,7 @@ const AccountSecurity = () => {
             ) : (
                 <div>
                     {error && <div className="text-red-600">{error}</div>}
-                    <button onClick={handleEditPassword} className="mt-5 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px]">
+                    <button onClick={handleEditPassword} className="mt-5 brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px]">
                         Change Password
                     </button>
                 </div>

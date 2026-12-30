@@ -8,5 +8,5 @@
   transition: box-shadow 0.3s ease; /* Smooth transition for hover effect */
 }
 .cards:hover {
-  box-shadow: 0 4px 16px rgba(225, 113, 44, 0.8); /* Darker orange shadow on hover */
+  box-shadow: 0 4px 16px rgba(30, 58, 138, 0.35);
 }

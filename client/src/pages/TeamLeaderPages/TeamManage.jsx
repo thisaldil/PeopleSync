@@ -120,7 +120,7 @@ const TeamManage = () => {
         </div>
         <button
           onClick={handleNewTeam}
-          className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition duration-300"
+          className="brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-lg transition duration-300"
         >
           New Team
         </button>
@@ -157,7 +157,7 @@ const TeamManage = () => {
                   <td className="p-4">
                     <button
                       onClick={() => handleDeleteTeamMember(teamMember.empId, filteredTeamName)}
-                      className="text-orange-500 hover:text-orange-600"
+                      className="text-cyan-700 hover:text-blue-800"
                     >
                       <FaTrash size={20} />
                     </button>

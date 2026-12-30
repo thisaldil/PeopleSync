@@ -173,7 +173,7 @@ const EmployeeRegistration = () => {
                         <div className="col-span-2 flex justify-start mt-6">
                             <button
                                 type="submit"
-                                className="w-32 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px]"
+                                className="w-32 brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px]"
                             >
                                 Next
                             </button>
@@ -272,7 +272,7 @@ const EmployeeRegistration = () => {
                         <div className="col-span-2 flex justify-start mt-6">
                             <button
                                 type="submit"
-                                className="w-32 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-[20px]"
+                                className="w-32 brand-gradient brand-gradient-hover text-white px-4 py-2 rounded-[20px]"
                             >
                                 Submit
                             </button>

@@ -15,13 +15,13 @@ const StrategicPlaning = () => {
             <div className="flex space-x-6 mt-4">
                 <button
                     onClick={() => handleSectionToggle('newgoals')}
-                    className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'newgoals' ? 'bg-orange-500 text-white' : ''}`}
+                    className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'newgoals' ? 'brand-gradient text-white' : ''}`}
                 >
                     New Strategic Plan
                 </button>
                 <button
                     onClick={() => handleSectionToggle('currentgoals')}
-                    className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'currentgoals' ? 'bg-orange-500 text-white' : ''}`}
+                    className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'currentgoals' ? 'brand-gradient text-white' : ''}`}
                 >
                     Current Strategic Plans
                 </button>

@@ -68,8 +68,8 @@ const PerformanceDashboard = () => {
             key={department}
             onClick={() => setSelectedDepartment(department)}
             className={`px-4 py-2 rounded-lg ${selectedDepartment === department
-              ? "bg-orange-500 text-white"
-              : "bg-white text-gray-800 border border-gray-300 hover:bg-orange-100"
+              ? "brand-gradient text-white"
+              : "bg-white text-gray-800 border border-gray-300 hover:bg-cyan-50"
               }`}
           >
             {department}
@@ -78,14 +78,14 @@ const PerformanceDashboard = () => {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-4 mb-6 w-full">
         <div className="bg-white p-4 rounded-lg shadow-md flex items-center w-full">
-          <FaUser className="text-4xl text-orange-500 mr-4" />
+          <FaUser className="text-4xl text-cyan-700 mr-4" />
           <div>
             <h3 className="text-xl font-semibold">Total Employees</h3>
             <p className="text-gray-700">{empData.employeeCount || 0}</p>
           </div>
         </div>
         <div className="bg-white p-4 rounded-lg shadow-md flex items-center w-full">
-          <FaStar className="text-4xl text-orange-500 mr-4" />
+          <FaStar className="text-4xl text-cyan-700 mr-4" />
           <div>
             <h3 className="text-xl font-semibold">Top Performer</h3>
             <p className="text-gray-700">
@@ -94,7 +94,7 @@ const PerformanceDashboard = () => {
           </div>
         </div>
         <div className="bg-white p-4 rounded-lg shadow-md flex items-center w-full">
-          <FaChartLine className="text-4xl text-orange-500 mr-4" />
+          <FaChartLine className="text-4xl text-cyan-700 mr-4" />
           <div>
             <h3 className="text-xl font-semibold">Average Performance</h3>
             <p className="text-gray-700">
@@ -110,7 +110,7 @@ const PerformanceDashboard = () => {
       <div className="bg-white p-4 rounded-lg shadow-md">
         <h3 className="text-xl font-semibold mb-4">Employee Performance</h3>
         <table className="min-w-full bg-white rounded-lg border border-gray-300">
-          <thead className="bg-orange-500 text-white">
+          <thead className="brand-gradient text-white">
             <tr>
               <th className="border border-gray-300 px-4 py-2">Employee Name</th>
               <th className="border border-gray-300 px-4 py-2">Performance (%)</th>

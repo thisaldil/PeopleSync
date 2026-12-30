@@ -167,7 +167,7 @@ const ChatMembersModel = ({ onClose, onSave }) => {
         <div className="flex justify-start mt-4 space-x-4">
           <button
             onClick={handleSave}
-            className="px-4 py-2 bg-orange-500 text-white rounded-lg"
+            className="px-4 py-2 brand-gradient text-white rounded-lg"
           >
             Save
           </button>

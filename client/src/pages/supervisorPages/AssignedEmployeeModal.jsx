@@ -100,7 +100,7 @@ const AssignedEmployeeModal = ({ onClose, selectedEmpId }) => {
                 <div className="overflow-y-auto max-h-64">
                     <div className="flex justify-end mb-2">
                         <Link to={'/training-versite'}>
-                            <button className="bg-orange-500 text-white rounded-lg px-4 py-2 hover:bg-orange-600 ">
+                            <button className="brand-gradient text-white rounded-lg px-4 py-2 brand-gradient-hover ">
                                 Add Training
                             </button>
                         </Link>
@@ -171,7 +171,7 @@ const AssignedEmployeeModal = ({ onClose, selectedEmpId }) => {
                     ></textarea>
                     <button
                         onClick={addFeedback}
-                        className="bg-orange-500 text-white rounded-lg px-4 py-2 mt-2 hover:bg-orange-600 w-1/4"
+                        className="brand-gradient text-white rounded-lg px-4 py-2 mt-2 brand-gradient-hover w-1/4"
                     >
                         Add Feedback
                     </button>

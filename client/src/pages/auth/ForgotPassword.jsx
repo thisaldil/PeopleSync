@@ -49,7 +49,7 @@ export default function ForgotPasswordModal({ isOpen, onClose }) {
             <div className="flex justify-between">
               <button
                 type="submit"
-                className="bg-orange-500 text-white px-4 py-2 rounded-[20px]"
+                className="brand-gradient text-white px-4 py-2 rounded-[20px]"
                 disabled={loading}
               >
                 {loading ? "Sending Reset Email..." : "Send Reset Email"}

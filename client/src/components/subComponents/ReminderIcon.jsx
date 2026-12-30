@@ -85,7 +85,7 @@ const ReminderIcon = () => {
     return (
         <div className="relative">
             <FaBell
-                className="text-white cursor-pointer hover:text-orange-200"
+                className="text-white cursor-pointer hover:text-cyan-200"
                 size={20}
                 onClick={togglePopUp}
             />

@@ -15,13 +15,13 @@ const EmployeeRegistration = () => {
       <div className="flex space-x-6 mt-4">
         <button
           onClick={() => handleSectionToggle('login')}
-          className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'login' ? 'bg-orange-500 text-white' : ''}`}
+          className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'login' ? 'brand-gradient text-white' : ''}`}
         >
           Add Login Details
         </button>
         <button
           onClick={() => handleSectionToggle('work')}
-          className={`py-2 px-4 border border-orange-500 rounded-full text-orange-500 hover:bg-orange-500 hover:text-white transition-all ${visibleSection === 'work' ? 'bg-orange-500 text-white' : ''}`}
+          className={`py-2 px-4 border border-cyan-600 rounded-full text-cyan-700 brand-gradient-hover hover:text-white transition-all ${visibleSection === 'work' ? 'brand-gradient text-white' : ''}`}
         >
           Add Work Details
         </button>

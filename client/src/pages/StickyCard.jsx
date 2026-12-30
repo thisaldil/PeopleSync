@@ -132,7 +132,7 @@ const Stickycards = () => {
             />
             <button
               type="submit"
-              className="w-full bg-orange-500 text-white px-6 py-2 rounded-md shadow-md hover:bg-blue-400 transition-all"
+              className="w-full brand-gradient text-white px-6 py-2 rounded-md shadow-md hover:bg-blue-400 transition-all"
             >
               {editCard ? "Update" : "Create"}
             </button>

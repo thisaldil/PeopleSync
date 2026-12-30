@@ -106,7 +106,7 @@ const PayslipComponent = ({ payslip, onDownloadComplete }) => {
                         <td className="py-2 px-12 border-black border-b border-r"></td>
                         <td className="py-2 px-12 border-black border-b text-right">{payslip?.total_deductions}</td>
                     </tr>
-                    <tr className="bg-orange-100">
+                    <tr className="bg-cyan-50">
                         <td className="py-2 px-12 border-black border-b font-bold border-r text-left" colSpan="2">Net Pay</td>
                         <td className="py-2 px-12 border-black border-b text-center" colSpan="2">{payslip?.net_pay}</td>
                     </tr>

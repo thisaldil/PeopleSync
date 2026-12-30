@@ -252,8 +252,8 @@ const Communication = () => {
           disabled={role === "Employee"}
           className={`w-full ${
             role === "Employee"
-              ? "bg-orange-300 cursor-not-allowed"
-              : "bg-orange-500 hover:bg-orange-600"
+              ? "bg-cyan-100 cursor-not-allowed"
+              : "brand-gradient brand-gradient-hover"
           } text-white p-2 rounded-lg mb-4`}
         >
           New Meeting
@@ -275,7 +275,7 @@ const Communication = () => {
                   className={`my-auto ${
                     role === "Employee"
                       ? "hidden"
-                      : "text-orange-500 hover:text-orange-600"
+                      : "text-cyan-700 hover:text-blue-800"
                   }`}
                   size={16}
                 />
@@ -366,7 +366,7 @@ const Communication = () => {
           />
           <button
             onClick={handleSendMessage}
-            className="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 flex items-center gap-2"
+            className="brand-gradient text-white px-4 py-2 rounded-lg brand-gradient-hover flex items-center gap-2"
           >
             <FaPaperPlane />
             <span>Send</span>

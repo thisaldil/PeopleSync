@@ -97,7 +97,7 @@ const ExecutiveDashboard = () => {
           <h2 className="text-lg font-semibold text-gray-700">
             Customer Satisfaction
           </h2>
-          <p className="text-2xl font-bold text-orange-600">87%</p>
+          <p className="text-2xl font-bold text-blue-800">87%</p>
           <span className="text-sm text-gray-500">Based on recent surveys</span>
         </div>
 

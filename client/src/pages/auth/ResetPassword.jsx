@@ -53,7 +53,7 @@ const ResetPassword = () => {
         <button
           type="submit"
           disabled={loading}
-          className="bg-orange-500 text-white px-4 py-2 rounded-[20px] w-full"
+          className="brand-gradient text-white px-4 py-2 rounded-[20px] w-full"
         >
           {loading ? "Updating..." : "Update password"}
         </button>
