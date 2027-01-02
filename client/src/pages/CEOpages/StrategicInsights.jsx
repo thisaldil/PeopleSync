@@ -160,7 +160,7 @@ const StrategicInsights = () => {
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div className="bg-blue-100 p-4 rounded-lg shadow-md flex items-center justify-between">
           <div className="flex items-center">
             <FaChartLine className="text-4xl text-blue-500 mr-4" />

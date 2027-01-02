@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -79,15 +79,45 @@ const App = () => {
   const location = useLocation();
   const isLoginPage =
     location.pathname === "/" || location.pathname === "/reset-password";
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    setIsMobileSidebarOpen(false);
+  }, [location.pathname]);
 
   return (
-    <div className="flex h-screen">
-      {!isLoginPage && <Sidebar />}
+    <div
+      className={
+        isLoginPage
+          ? "min-h-[100dvh] w-full"
+          : "flex h-[100dvh] min-h-0 w-full overflow-hidden"
+      }
+    >
+      {!isLoginPage && (
+        <>
+          <Sidebar
+            isMobileOpen={isMobileSidebarOpen}
+            onMobileClose={() => setIsMobileSidebarOpen(false)}
+          />
+          {isMobileSidebarOpen && (
+            <button
+              type="button"
+              aria-label="Close navigation"
+              className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+              onClick={() => setIsMobileSidebarOpen(false)}
+            />
+          )}
+        </>
+      )}
       <div
-        className={`flex-1 flex flex-col ${!isLoginPage ? "ml-[-35px]" : ""}`}
+        className={
+          isLoginPage ? "min-h-[100dvh]" : "flex min-h-0 min-w-0 flex-1 flex-col"
+        }
       >
-        {!isLoginPage && <Header />}
-        <div className="flex-1 p-4 pl-10 overflow-auto bg-[#f6f5fb]">
+        {!isLoginPage && (
+          <Header onMenuClick={() => setIsMobileSidebarOpen(true)} />
+        )}
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#f6f5fb] p-3 sm:p-4 lg:p-6">
           <Routes>
             {/* Catch-all 404 route */}
             <Route path="*" element={<NotFound />} />
@@ -264,7 +294,7 @@ const App = () => {
               element={<ProtectedRoute element={<TaxCalculator />} />}
             />
           </Routes>
-        </div>
+        </main>
       </div>
     </div>
   );

@@ -58,11 +58,11 @@ const PerformanceDashboard = () => {
   };
 
   return (
-    <div className="container mx-auto p-6 bg-gray-100 rounded-lg shadow-md">
-      <h2 className="text-3xl font-bold text-center text-gray-800 mb-6">
+    <div className="container mx-auto rounded-lg bg-gray-100 p-3 shadow-md sm:p-6">
+      <h2 className="mb-6 text-center text-2xl font-bold text-gray-800 sm:text-3xl">
         Performance Dashboard
       </h2>
-      <div className="grid grid-cols-6 gap-2 justify-center mb-6">
+      <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 justify-center gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {departments.map((department) => (
           <button
             key={department}
@@ -76,7 +76,7 @@ const PerformanceDashboard = () => {
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-4 mb-6 w-full">
+      <div className="mb-6 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div className="bg-white p-4 rounded-lg shadow-md flex items-center w-full">
           <FaUser className="text-4xl text-cyan-700 mr-4" />
           <div>

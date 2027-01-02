@@ -318,7 +318,7 @@ const Profit = () => {
       <div className="mb-6">
         <h2 className="text-xl font-medium mb-4">Add Profit Data</h2>
         <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
               <label
                 htmlFor="department"
@@ -348,7 +348,7 @@ const Profit = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
               <label
                 htmlFor="revenue"
@@ -378,7 +378,7 @@ const Profit = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
               <label
                 htmlFor="operatingExpenses"
@@ -411,7 +411,7 @@ const Profit = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
               <label
                 htmlFor="netProfit"
@@ -502,7 +502,7 @@ const Profit = () => {
         </div>
         {rowToUpdate && (
           <form onSubmit={handleUpdateSubmit} className="mt-4">
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
                 <label
                   htmlFor="date"
@@ -520,7 +520,7 @@ const Profit = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
                 <label
                   htmlFor="revenue"
@@ -553,7 +553,7 @@ const Profit = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
                 <label
                   htmlFor="operatingExpenses"
@@ -586,7 +586,7 @@ const Profit = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
                 <label
                   htmlFor="netProfit"

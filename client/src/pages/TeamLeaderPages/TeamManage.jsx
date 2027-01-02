@@ -86,7 +86,7 @@ const TeamManage = () => {
   };
 
   return (
-    <div className="p-8 bg-gray-100 h-screen">
+    <div className="min-h-full bg-gray-100 p-3 sm:p-8">
       <h2 className="text-3xl font-bold text-center text-gray-700 mb-8">
         Team Management
       </h2>

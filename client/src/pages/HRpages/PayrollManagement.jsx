@@ -240,7 +240,7 @@ const PayrollManagement = () => {
           </form>
 
           {/* Filters Section */}
-          <div className="grid grid-cols-2 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
             <select
               className="border border-gray-300 rounded-lg p-2 w-full"
               name="department"

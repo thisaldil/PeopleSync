@@ -285,7 +285,7 @@ const Expenses = () => {
           Add New Expense Data
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Form Inputs */}
             {Object.keys(formData).map((key) => (
               <div key={key} className="flex flex-col">
@@ -358,7 +358,7 @@ const Expenses = () => {
         </button>
         {rowToUpdate && (
           <form onSubmit={handleUpdateSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {Object.keys(rowToUpdate).map((key) => (
                 <div key={key} className="flex flex-col">
                   <label htmlFor={key} className="font-medium">

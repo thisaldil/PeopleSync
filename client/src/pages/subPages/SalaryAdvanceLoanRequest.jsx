@@ -123,7 +123,7 @@ const SalaryAdvanceLoanRequest = () => {
     <div className="p-6 px-20 bg-[#eaeaea] rounded-lg shadow-md">
       {/* request form */}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block mb-1 text-gray-500">Date of Request</label>
             <input

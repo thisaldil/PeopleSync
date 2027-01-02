@@ -87,7 +87,7 @@ const LeaveAnalysis = () => {
             </tbody>
           </table>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Bar Graph */}
             <div className="p-6 px-20 bg-[#eaeaea] rounded-lg shadow-md mt-10">
               <h3 className="text-lg mb-4">Leave Types and Total Days</h3>

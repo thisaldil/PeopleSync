@@ -276,7 +276,7 @@ const Revenue = () => {
           Add New Revenue Data
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Form Inputs */}
             {Object.keys(formData).map((key) => (
               <div key={key}>
@@ -358,7 +358,7 @@ const Revenue = () => {
             Update Revenue Data
           </h2>
           <form onSubmit={handleUpdateSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Update Form Inputs */}
               {Object.keys(rowToUpdate).map(
                 (key) =>

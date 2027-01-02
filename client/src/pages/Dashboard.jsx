@@ -81,7 +81,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="grid grid-cols-3 gap-6 p-6">
+    <div className="grid grid-cols-1 gap-3 p-2 sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-3 xl:gap-6 xl:p-6">
       <Link to="/attendance">
         <div className="cards col-span-1 bg-white rounded-lg  p-4 h-full">
           <h2 className="text-lg font-semibold mb-4">Time at Work</h2>

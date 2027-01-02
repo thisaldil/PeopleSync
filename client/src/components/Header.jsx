@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { FaAngleDown } from "react-icons/fa";
+import { FaAngleDown, FaBars } from "react-icons/fa";
 import { Link, useLocation } from "react-router-dom";
 import Support from "../pages/profileComponents/Support";
 import axios from "axios";
@@ -8,7 +8,7 @@ import ReminderIcon from "./subComponents/ReminderIcon";
 import MessageIcon from "./subComponents/MessageIcon";
 import supabase from "../supabase";
 
-const Header = () => {
+const Header = ({ onMenuClick }) => {
   const location = useLocation();
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [empName, setEmpName] = useState("");
@@ -149,26 +149,38 @@ const Header = () => {
   }, [isDropdownOpen]);
 
   return (
-    <div className="z-0 header w-full h-auto px-4 py-2 brand-gradient flex items-center justify-between">
-      <div className="text-white ml-16">{getPageTitle()}</div>
+    <div className="header z-30 flex min-h-14 w-full items-center gap-2 px-3 py-2 text-white brand-gradient sm:gap-4 sm:px-4">
+      <button
+        type="button"
+        aria-label="Open navigation"
+        onClick={onMenuClick}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white lg:hidden"
+      >
+        <FaBars size={20} />
+      </button>
+      <div className="min-w-0 flex-1 truncate text-sm font-medium sm:text-base">
+        {getPageTitle()}
+      </div>
 
-      <div className="flex-grow flex justify-end gap-5 items-center pr-5">
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
         <ReminderIcon />
         <MessageIcon />
       </div>
 
       <div
         ref={dropdownRef}
-        className="relative flex items-center border border-white rounded-full p-2 px-3 space-x-3 backdrop-blur-lg group cursor-pointer"
+        className="group relative flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-white p-1.5 backdrop-blur-lg sm:gap-2 sm:px-3 sm:py-2"
         onClick={toggleDropdown}
       >
-        <div className="w-10 justify-center rounded-full">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full sm:h-10 sm:w-10">
           <ProfilePicture />
         </div>
-        <span className="text-white">{empName.name}</span>
+        <span className="hidden max-w-32 truncate text-white sm:inline">
+          {empName.name}
+        </span>
         <FaAngleDown
           className="text-white hover:text-cyan-200"
-          size={20}
+          size={16}
         />
 
         {isDropdownOpen && (

@@ -12,8 +12,8 @@ import PerformanceMetrics from "../components/leaningComponents/PerformanceMetri
 const LearningDevelopment = () => {
 
   return (
-    <div className="p-5">
-      <div className="grid grid-cols-3 gap-6 p-6">
+    <div className="p-2 sm:p-5">
+      <div className="grid grid-cols-1 gap-3 p-2 sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-3 xl:gap-6 xl:p-6">
         {/* Training and Courses Overview */}
         <TrainingAndTasks />
 

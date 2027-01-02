@@ -122,12 +122,12 @@ const Budgeting = () => {
   
 
   return (
-    <div className="container mx-auto p-6 bg-gray-100 rounded-lg shadow-md">
-      <h2 className="text-3xl font-bold text-center text-gray-800 mb-6">
+    <div className="container mx-auto rounded-lg bg-gray-100 p-3 shadow-md sm:p-6">
+      <h2 className="mb-6 text-center text-2xl font-bold text-gray-800 sm:text-3xl">
         Budgeting Dashboard
       </h2>
 
-      <div className="grid grid-cols-6 gap-2 justify-center mb-6">
+      <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 justify-center gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {departments.map((department) => (
           <button
             key={department}
@@ -172,16 +172,16 @@ const Budgeting = () => {
         </div>
       </div>
 
-      <div className="flex flex-wrap justify-between gap-6 mb-6" ref={chartRef}>
-        <div className="bg-white p-4 rounded-lg shadow-md flex-1 h-80 min-w-[300px]">
-          <h3 className="text-xl font-semibold mb-4">Allocated vs Spent Budget</h3>
+      <div className="mb-6 flex flex-wrap justify-between gap-4 sm:gap-6" ref={chartRef}>
+        <div className="h-80 min-w-0 flex-1 rounded-lg bg-white p-3 shadow-md sm:min-w-[300px] sm:p-4">
+          <h3 className="mb-4 text-lg font-semibold sm:text-xl">Allocated vs Spent Budget</h3>
           <div className="h-64">
             <Bar data={barChartData} options={{ responsive: true, maintainAspectRatio: false }} />
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-lg shadow-md flex-1 h-80 min-w-[300px]">
-          <h3 className="text-xl font-semibold mb-4">Spending Breakdown</h3>
+        <div className="h-80 min-w-0 flex-1 rounded-lg bg-white p-3 shadow-md sm:min-w-[300px] sm:p-4">
+          <h3 className="mb-4 text-lg font-semibold sm:text-xl">Spending Breakdown</h3>
           <div className="h-64">
             <Pie data={pieChartData} options={{ responsive: true, maintainAspectRatio: false }} />
           </div>

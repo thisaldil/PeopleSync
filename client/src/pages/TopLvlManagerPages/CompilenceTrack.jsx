@@ -105,7 +105,7 @@ const ComplianceTrack = () => {
       </div>
 
       {/* Compliance Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div className="bg-white p-4 rounded-lg shadow-md flex items-center">
           <FaCheckCircle className="text-4xl text-green-500 mr-4" />
           <div>

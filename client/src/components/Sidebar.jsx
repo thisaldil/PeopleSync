@@ -23,7 +23,7 @@ import HRsidebar from "./SidebarComponents/HRsidebar";
 import AccountantSidebar from "./SidebarComponents/AccountantSidebar";
 import axios from "axios";
 
-const Sidebar = () => {
+const Sidebar = ({ isMobileOpen = false, onMobileClose }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isRecruitmentOpen, setIsRecruitmentOpen] = useState(false);
   const role = localStorage.getItem("role");
@@ -59,12 +59,16 @@ const Sidebar = () => {
 
   return (
     <div
-      className={`z-50 flex flex-col ${isCollapsed ? "w-16" : "w-64"
-        } pr-3 h-screen bg-white text-black shadow-xl transition-all duration-300 rounded-r-[40px] border-r relative`}
+      onClick={(event) => {
+        if (event.target.closest("a")) onMobileClose?.();
+      }}
+      className={`fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-64 flex-col border-r bg-white pr-3 text-black shadow-xl transition-all duration-300 lg:relative lg:inset-auto lg:translate-x-0 lg:rounded-r-[40px] ${
+        isMobileOpen ? "translate-x-0" : "-translate-x-full"
+      } ${isCollapsed ? "lg:w-16" : "lg:w-64"}`}
     >
       <button
         onClick={handleToggle}
-        className="absolute top-20 right-[-16px] brand-gradient text-white p-2 rounded-full shadow-md brand-gradient-hover"
+        className="absolute right-[-16px] top-20 hidden rounded-full p-2 text-white shadow-md brand-gradient brand-gradient-hover lg:block"
       >
         {isCollapsed ? <FaAngleRight size={20} /> : <FaAngleLeft size={20} />}
       </button>
@@ -86,8 +90,7 @@ const Sidebar = () => {
       </div>
 
       <div
-        className={`flex flex-col items-center mt-4 mb-8 w-full gap-2 h-[80vh] ${isCollapsed ? "" : "overflow-y-auto"
-          } justify-start`}
+        className="mt-4 mb-4 flex min-h-0 flex-1 flex-col items-center justify-start gap-2 overflow-y-auto"
       >
         {role === "Ceo" ? (
           <NavLink

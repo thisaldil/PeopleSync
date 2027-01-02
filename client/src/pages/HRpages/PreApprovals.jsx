@@ -150,7 +150,7 @@ const PreApprovals = () => {
 
       <form
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white p-6 rounded-lg shadow-md"
+        className="grid grid-cols-1 gap-4 rounded-lg bg-white p-3 shadow-md sm:grid-cols-2 sm:p-6"
       >
         <input
           type="text"

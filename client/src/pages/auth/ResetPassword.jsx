@@ -28,7 +28,7 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="container mx-auto h-screen flex items-center justify-center">
+    <div className="container mx-auto flex min-h-[100dvh] items-center justify-center px-4 py-8">
       <form
         onSubmit={handleSubmit}
         className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg"
